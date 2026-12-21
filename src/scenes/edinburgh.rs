@@ -22,15 +22,16 @@
 
 use std::{cell::RefCell, f64::consts::TAU};
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 use time::OffsetDateTime;
 
-use crate::braille::Braille;
-use crate::color::{GOLD, GRANITE, NAVE, SAND, SLATE, mix};
-
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color::Rgb(r, g, b)
-}
+use super::stone::{GOLD, GRANITE, NAVE, SAND, SLATE};
+use crate::{
+    Braille, Pixels,
+    color::{mix, rgb},
+    noise::{hash, noise},
+    shape::{profile, smoothstep},
+};
 
 /// The sky at dusk, from overhead down to the glow along the hills, and
 /// its clouds, dark, their undersides lit low down.
@@ -188,41 +189,6 @@ impl Part {
     }
 }
 
-/// A number from 0 to 1 that stays the same for the same arguments.
-fn hash(x: i64, y: i64, salt: u64) -> f64 {
-    let mut h = (x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
-        ^ (y as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f)
-        ^ salt.wrapping_mul(0x1656_67b1_9e37_79f9);
-    h ^= h >> 29;
-    h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    h ^= h >> 32;
-    (h >> 11) as f64 / (1u64 << 53) as f64
-}
-
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-/// A number from 0 to 1 that wanders smoothly along `x`.
-fn noise(x: f64, salt: u64) -> f64 {
-    let cell = x.floor();
-    let (a, b) = (hash(cell as i64, 0, salt), hash(cell as i64 + 1, 0, salt));
-    a + (b - a) * smoothstep(0.0, 1.0, x - cell)
-}
-
-/// The height of a profile of `(across, down)` points at `x`, joined
-/// straight.
-fn profile(points: &[(f64, f64)], x: f64) -> f64 {
-    points
-        .windows(2)
-        .find(|pair| x >= pair[0].0 && x <= pair[1].0)
-        .map_or(f64::INFINITY, |pair| {
-            let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
-            y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-        })
-}
-
 /// Where the picture lies on the screen: the screen column of its middle,
 /// how many pixels make one of its units, and the pixel row of its top.
 struct Place {
@@ -261,7 +227,13 @@ fn castle(place: &Place, x: f64, row: f64, clock: f64) -> Option<Part> {
     }
     let dot = 1.0 / place.unit;
     let (column, line) = (x.floor() as i64, row.floor() as i64);
-    let ground = profile(&CRAG_TOP, px);
+    // Beyond the ends of the crag there is no rock to stand on.
+    let crag = CRAG_TOP[0].0..=CRAG_TOP[CRAG_TOP.len() - 1].0;
+    let ground = if crag.contains(&px) {
+        profile(&CRAG_TOP, px)
+    } else {
+        f64::INFINITY
+    };
     for (index, &(from, to, top, kind)) in BLOCKS.iter().enumerate().rev() {
         // At least a pixel across, however small the castle.
         let middle = (from + to) / 2.0;
@@ -1249,19 +1221,10 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
             })
             .collect()
     });
-    for y in 0..area.height {
-        for x in 0..area.width {
-            let at = 2 * usize::from(y) * width + usize::from(x);
-            let (top, bottom) = (pixels[at], pixels[at + width]);
-            let cell = &mut buf[(area.x + x, area.y + y)];
-            cell.set_style(ratatui::style::Style::reset());
-            if top == bottom {
-                cell.set_symbol(" ").set_bg(bottom);
-            } else {
-                cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-            }
-        }
-    }
+    Pixels::from_fn(area.width, 2 * area.height, |x, row| {
+        pixels[usize::from(row) * width + usize::from(x)]
+    })
+    .render(area, buf);
 }
 
 /// The sketch: the castle on its crag along the foot on
@@ -1290,7 +1253,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
         let now = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
         (now.hour(), now.minute())
     };
-    let mut canvas = Braille::new(area);
+    let mut canvas = Braille::new(area.width, area.height);
     // Clock and flag are filled; the rest is outlined.
     let faint = |part: Option<Part>| {
         part.map(|part| {
@@ -1325,5 +1288,5 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
             ))
         },
     );
-    canvas.render(buf);
+    canvas.render(area, buf);
 }

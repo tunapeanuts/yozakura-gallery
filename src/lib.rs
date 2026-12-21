@@ -1,11 +1,74 @@
-//! Let Yozakura bloom in your terminal: slowly moving scenes, as widgets
-//! for [ratatui].
+//! Let Yozakura bloom in your terminal: tools for drawing scenes that
+//! move, as widgets for [ratatui], and seven scenes drawn with them.
 //!
-//! A [`Panorama`] fills its area with the whole view of a [`Scene`]: each
-//! cell is two pixels, one above the other, drawn as `▀` with the upper
-//! pixel's colour in front and the lower one's behind. A [`Sketch`] draws a
-//! few of the same landmarks in faint Braille lines, to stand behind text.
-//! Both take a clock in seconds, and the scene moves as it runs on: clouds
+//! # Drawing
+//!
+//! A terminal cell is about twice as tall as it is wide, so it can hold two
+//! square pixels, one above the other: [`Pixels`] draws them as `▀`, the
+//! upper pixel's colour in front and the lower one's behind. A scene is
+//! then a function of the pixel: each pixel asks what stands there,
+//! nearest first, and takes the colour of the first thing it finds. Give
+//! the function a clock, and the scene moves.
+//!
+//! ```
+//! use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
+//! use yozakura_terminal::{
+//!     Pixels,
+//!     color::{mix, rgb},
+//!     noise::{noise, noise2},
+//!     shape::smoothstep,
+//! };
+//!
+//! /// A moon over a dark ridge, with thin cloud drifting past.
+//! fn night(width: u16, rows: u16, seconds: f64) -> Pixels {
+//!     let (wide, high) = (f64::from(width), f64::from(rows));
+//!     let moon = (0.7 * wide, 0.3 * high);
+//!     Pixels::from_fn(width, rows, |x, row| {
+//!         let (x, y) = (f64::from(x) + 0.5, f64::from(row) + 0.5);
+//!         // Nearest first: the ridge, then the moon, then the sky.
+//!         if y > high * (0.6 + 0.15 * noise(x / 16.0, 1)) {
+//!             return rgb(12, 12, 24);
+//!         }
+//!         let distance = (x - moon.0).hypot(y - moon.1);
+//!         if distance < 4.0 {
+//!             return rgb(246, 238, 212);
+//!         }
+//!         let sky = mix(rgb(10, 12, 40), rgb(70, 52, 96), (y / high) as f32);
+//!         let glow = 1.0 - smoothstep(4.0, 30.0, distance);
+//!         let cloud = smoothstep(0.6, 0.8, noise2(x / 14.0 + seconds * 0.05, y / 3.0, 2));
+//!         mix(sky, rgb(200, 190, 214), (0.5 * glow + 0.3 * cloud) as f32)
+//!     })
+//! }
+//!
+//! let area = Rect::new(0, 0, 100, 30);
+//! let mut buf = Buffer::empty(area);
+//! night(area.width, 2 * area.height, 12.0).render(area, &mut buf);
+//! assert!(matches!(buf[(0, 0)].bg, Color::Rgb(..)));
+//! ```
+//!
+//! A whole scene drawn this way, a bay under the moon, is in
+//! [`examples/moonlit-bay.rs`][bay].
+//!
+//! The rest of the tools are small:
+//!
+//! - [`color`] names colours and mixes them, for skies, haze and glow.
+//! - [`noise`] gives numbers that look random but are the same each time,
+//!   for which windows are lit and where the ripples run, so that nothing
+//!   flickers from one frame to the next.
+//! - [`shape`] gives soft edges and lines through a few points, for
+//!   ridges and roofs.
+//! - [`Braille`] draws fine lines in Braille dots, to stand behind text.
+//!
+//! How the scenes use them, from laying out a view to keeping each frame
+//! cheap, is in [How the scenes are drawn][guide].
+//!
+//! # The scenes
+//!
+//! Seven scenes, drawn with these tools, show what they can do. Each is a
+//! [`Scene`], and can be used as it is: a [`Panorama`] fills its area with
+//! the whole view of one, and a [`Sketch`] draws a few of its landmarks in
+//! faint Braille lines. Both
+//! take a clock in seconds, and the scene moves as it runs on: clouds
 //! drift, water shimmers, a flag stirs, petals fall. Nothing blinks.
 //!
 //! ```no_run
@@ -24,17 +87,24 @@
 //! one costs about a millisecond or two.
 //!
 //! [ratatui]: https://ratatui.rs
+//! [guide]: https://github.com/tunapeanuts/yozakura-terminal/blob/main/docs/techniques.md
+//! [bay]: https://github.com/tunapeanuts/yozakura-terminal/blob/main/examples/moonlit-bay.rs
 
 use std::{error::Error, fmt, str::FromStr};
 
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
 mod braille;
-mod color;
+pub mod color;
+pub mod noise;
+mod pixels;
 mod scenes;
+pub mod shape;
 
+pub use braille::Braille;
+pub use pixels::Pixels;
 use scenes::{
-    dubrovnik, edinburgh, midnight_tokyo, mont_saint_michel, mount_fuji, venice, yozakura,
+    dubrovnik, edinburgh, midnight_tokyo, mont_saint_michel, mount_fuji, stone, venice, yozakura,
 };
 
 /// A place, and the hour it is seen at.
@@ -115,7 +185,7 @@ impl Scene {
 
     /// The dark ground its [`Sketch`] is drawn to stand on.
     pub fn ground(self) -> Color {
-        color::ink(self, color::NAVE)
+        stone::ink(self, stone::NAVE)
     }
 
     fn index(self) -> usize {
@@ -311,7 +381,7 @@ impl Widget for &Sketch {
                 .any(|c| ('\u{2801}'..='\u{28ff}').contains(&c));
             if dots && let Some(cell) = buf.cell_mut(position) {
                 cell.set_symbol(drawn.symbol())
-                    .set_fg(color::ink(self.scene, drawn.fg));
+                    .set_fg(stone::ink(self.scene, drawn.fg));
             }
         }
     }

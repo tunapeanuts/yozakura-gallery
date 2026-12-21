@@ -27,7 +27,8 @@ use ratatui::{
     },
 };
 
-use crate::color::{GOLD, GRANITE, IVORY, NAVE, RUBRIC, SAND, SEA, SHADOW, SLATE, TAWNY, mix};
+use super::stone::{GOLD, GRANITE, IVORY, NAVE, RUBRIC, SAND, SEA, SHADOW, SLATE, TAWNY};
+use crate::{Pixels, color::mix, shape::smoothstep};
 
 /// The Mount is this many times wider than it is tall, spire included. Its
 /// shapes below are given in units of its height: across 0..=WIDE, up 0..=1.
@@ -323,19 +324,10 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
         (blend(&parts), open)
     };
 
-    for y in 0..area.height {
-        for x in 0..area.width {
-            let (top, _) = ground(i32::from(x), 2 * i32::from(y));
-            let (bottom, _) = ground(i32::from(x), 2 * i32::from(y) + 1);
-            let cell = &mut buf[(area.x + x, area.y + y)];
-            cell.set_style(ratatui::style::Style::reset());
-            if top == bottom {
-                cell.set_symbol(" ").set_bg(bottom);
-            } else {
-                cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-            }
-        }
-    }
+    Pixels::from_fn(area.width, 2 * area.height, |x, row| {
+        ground(i32::from(x), i32::from(row)).0
+    })
+    .render(area, buf);
 
     // The Mount in the sky, and its reflection in the open water: its own
     // dots turned over, dimmed, thinning with depth and broken by still
@@ -1122,11 +1114,6 @@ fn boat(ctx: &mut Context, dots: Dots, clock: f64, palette: &Palette) {
         coords: &disc,
         color: palette.head,
     });
-}
-
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 /// A well-mixed number in 0..=1 from `i` and `salt`: stable from frame to

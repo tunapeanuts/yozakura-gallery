@@ -10,49 +10,73 @@ Let Yozakura bloom in your terminal.
 
 ![Cherry trees in bloom at night over a moat, with festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.gif)
 
-Every scene is drawn from geometry alone, with no images or assets: each pixel asks what stands there, nearest first.
-The clouds drift, the water shimmers, a flag stirs and petals fall, but nothing blinks.
-[How the scenes are drawn](docs/techniques.md) explains the layout, the light, the motion and how it stays cheap, for anyone who wants to draw scenes of their own.
+Tools for drawing scenes that move in the terminal, as [ratatui](https://ratatui.rs) widgets.
+A scene is drawn from geometry alone, with no images or assets: each pixel asks what stands there, nearest first, and a clock sets it moving.
+The clouds drift, the water shimmers and petals fall, but nothing blinks.
 
-## Install
+## Draw your own
 
-With Rust:
-
-```sh
-cargo install yozakura-terminal
+```toml
+[dependencies]
+yozakura-terminal = { version = "0.1", default-features = false }
 ```
 
-With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall), which fetches a prebuilt binary instead of compiling:
+A terminal cell is about twice as tall as it is wide, so it can hold two square pixels, one above the other.
+`Pixels` draws them as `▀`, the upper pixel's colour in front and the lower one's behind, so the terminal needs 24-bit colour.
+A scene is then a function of the pixel:
 
-```sh
-cargo binstall yozakura-terminal
+```rust
+use ratatui::Frame;
+use yozakura_terminal::{
+    Pixels,
+    color::{mix, rgb},
+    noise::{noise, noise2},
+    shape::smoothstep,
+};
+
+/// A moon over a dark ridge, with thin cloud drifting past.
+fn night(width: u16, rows: u16, seconds: f64) -> Pixels {
+    let (wide, high) = (f64::from(width), f64::from(rows));
+    let moon = (0.7 * wide, 0.3 * high);
+    Pixels::from_fn(width, rows, |x, row| {
+        let (x, y) = (f64::from(x) + 0.5, f64::from(row) + 0.5);
+        // Nearest first: the ridge, then the moon, then the sky.
+        if y > high * (0.6 + 0.15 * noise(x / 16.0, 1)) {
+            return rgb(12, 12, 24);
+        }
+        let distance = (x - moon.0).hypot(y - moon.1);
+        if distance < 4.0 {
+            return rgb(246, 238, 212);
+        }
+        let sky = mix(rgb(10, 12, 40), rgb(70, 52, 96), (y / high) as f32);
+        let glow = 1.0 - smoothstep(4.0, 30.0, distance);
+        let cloud = smoothstep(0.6, 0.8, noise2(x / 14.0 + seconds * 0.05, y / 3.0, 2));
+        mix(sky, rgb(200, 190, 214), (0.5 * glow + 0.3 * cloud) as f32)
+    })
+}
+
+fn draw(frame: &mut Frame, seconds: f64) {
+    let area = frame.area();
+    frame.render_widget(night(area.width, 2 * area.height, seconds), area);
+}
 ```
 
-Without Rust, download an archive for Linux, macOS or Windows from the [releases](https://github.com/tunapeanuts/yozakura-terminal/releases), unpack it and put `yozakura` on your `PATH`.
-
-The scenes need a terminal that shows 24-bit colour, and the sketches a font with the Braille patterns.
-
-## Watch
-
-```sh
-yozakura              # cherry blossom at night
-yozakura edinburgh    # or any scene by name
-yozakura --cycle 60   # a new scene every minute
-yozakura --list       # the scenes
-```
-
-| Key | |
+| Tool | |
 | --- | --- |
-| `→` `l` `n` / `←` `h` `p` | the next or the previous scene |
-| `1` to `7` | a scene by its number |
-| `s` | the scene in colour or in faint lines |
-| `Space` | hold the scene still, or set it moving again |
-| `i` | show or hide the caption |
-| `q` `Esc` `Ctrl+C` | quit |
+| `Pixels` | square pixels, two to a cell |
+| `Braille` | fine lines in Braille dots, eight to a cell, to stand behind text |
+| `color` | `rgb`, `mix` for skies, haze and glow, and `recolor` to move a drawing into another palette |
+| `noise` | `hash`, `noise` and `noise2`: numbers that look random but are the same each time, so that nothing flickers |
+| `shape` | `smoothstep` for soft edges, and `profile` for ridges and roofs |
 
-`--sketch` starts in faint lines, `--still` starts with the scene held still, and `yozakura --help` lists everything.
+<p align="center"><img src="docs/images/moonlit-bay.png" alt="A bay under the moon, with a village lit on the headland and the moon's path on the water"></p>
 
-## Scenes
+[`examples/moonlit-bay.rs`](examples/moonlit-bay.rs) draws a whole scene this way, a bay under the moon: `cargo run --example moonlit-bay`.
+[How the scenes are drawn](docs/techniques.md) goes further, from laying out a view that holds at any size to keeping each frame cheap.
+
+## The scenes
+
+Seven scenes drawn with these tools show what they can do.
 
 <table>
   <tr>
@@ -73,15 +97,39 @@ yozakura --list       # the scenes
   </tr>
 </table>
 
-## Use in your app
+A scene of your own can join them: [Adding a scene](docs/techniques.md#adding-a-scene) shows where it goes.
 
-The scenes are [ratatui](https://ratatui.rs) widgets.
-Add the crate without the viewer and its terminal:
+### Watch them
 
-```toml
-[dependencies]
-yozakura-terminal = { version = "0.1", default-features = false }
+The `yozakura` command shows them full screen.
+
+```sh
+cargo install yozakura-terminal
 ```
+
+[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) fetches a prebuilt binary instead (`cargo binstall yozakura-terminal`).
+Without Rust, download an archive for Linux, macOS or Windows from the [releases](https://github.com/tunapeanuts/yozakura-terminal/releases), unpack it and put `yozakura` on your `PATH`.
+
+```sh
+yozakura              # cherry blossom at night
+yozakura edinburgh    # or any scene by name
+yozakura --cycle 60   # a new scene every minute
+yozakura --list       # the scenes
+```
+
+| Key | |
+| --- | --- |
+| `→` `l` `n` / `←` `h` `p` | the next or the previous scene |
+| `1` to `7` | a scene by its number |
+| `s` | the scene in colour or in faint lines |
+| `Space` | hold the scene still, or set it moving again |
+| `i` | show or hide the caption |
+| `q` `Esc` `Ctrl+C` | quit |
+
+`--sketch` starts in faint lines, `--still` starts with the scene held still, and `yozakura --help` lists everything.
+The sketches need a font with the Braille patterns.
+
+### Use them in your app
 
 A `Panorama` fills its area with a scene; run its clock on with the time and the scene moves.
 
@@ -119,7 +167,7 @@ Redraw about every 45 ms to keep the motion smooth.
 
 ## Where the scenes come from
 
-The scenes were first drawn as the backgrounds of [notrium](https://github.com/tunapeanuts/notrium), a Markdown editor for the terminal, and are gathered here to be watched and reused on their own.
+The scenes were first drawn as the backgrounds of [notrium](https://github.com/tunapeanuts/notrium), a Markdown editor for the terminal, and the tools here were taken out of them.
 
 ## License
 

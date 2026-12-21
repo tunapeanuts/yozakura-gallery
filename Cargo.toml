@@ -2,7 +2,7 @@
 name = "yozakura-terminal"
 version = "0.1.0"
 edition = "2024"
-description = "Let Yozakura bloom in your terminal: slowly moving scenes for ratatui, and a viewer to watch them"
+description = "Let Yozakura bloom in your terminal: tools for drawing scenes that move, as ratatui widgets, seven scenes drawn with them, and a viewer to watch them"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/tunapeanuts/yozakura-terminal"
@@ -21,6 +21,10 @@ required-features = ["cli"]
 
 [[example]]
 name = "behind-a-list"
+required-features = ["cli"]
+
+[[example]]
+name = "moonlit-bay"
 required-features = ["cli"]
 
 [features]

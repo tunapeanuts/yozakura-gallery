@@ -21,14 +21,15 @@
 
 use std::{cell::RefCell, f64::consts::PI};
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
-use crate::braille::Braille;
-use crate::color::{GRANITE, NAVE, TAWNY, mix};
-
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color::Rgb(r, g, b)
-}
+use super::stone::{GRANITE, NAVE, TAWNY};
+use crate::{
+    Braille, Pixels,
+    color::{mix, rgb},
+    noise::{hash, noise, noise2},
+    shape::smoothstep,
+};
 
 /// The night sky: near black overhead, indigo lower down, and the dull
 /// rose the city's light throws on the haze along the horizon.
@@ -107,33 +108,6 @@ fn bits(x: i64, y: i64, salt: u64) -> u64 {
 /// The `n`th quarter of `bits` as a number from 0 to 1.
 fn part(bits: u64, n: u32) -> f64 {
     ((bits >> (n * 16)) & 0xffff) as f64 / 65536.0
-}
-
-/// A number from 0 to 1 that stays the same for the same arguments.
-fn hash(x: i64, y: i64, salt: u64) -> f64 {
-    (bits(x, y, salt) >> 11) as f64 / (1u64 << 53) as f64
-}
-
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-/// A number from 0 to 1 that wanders smoothly along `x`.
-fn noise(x: f64, salt: u64) -> f64 {
-    let cell = x.floor();
-    let (a, b) = (hash(cell as i64, 0, salt), hash(cell as i64 + 1, 0, salt));
-    a + (b - a) * smoothstep(0.0, 1.0, x - cell)
-}
-
-/// A number from 0 to 1 that wanders smoothly over `x`, `y`.
-fn noise2(x: f64, y: f64, salt: u64) -> f64 {
-    let (cx, cy) = (x.floor(), y.floor());
-    let (tx, ty) = (smoothstep(0.0, 1.0, x - cx), smoothstep(0.0, 1.0, y - cy));
-    let at = |dx: i64, dy: i64| hash(cx as i64 + dx, cy as i64 + dy, salt);
-    let upper = at(0, 0) + (at(1, 0) - at(0, 0)) * tx;
-    let lower = at(0, 1) + (at(1, 1) - at(0, 1)) * tx;
-    upper + (lower - upper) * ty
 }
 
 /// How far Tokyo Tower reaches to either side of its middle at `v` of its
@@ -852,18 +826,7 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
             let paint = paints[usize::from(row) * usize::from(area.width) + usize::from(x)];
             view.resolve(paint, f64::from(x) + 0.5, f64::from(row) + 0.5)
         };
-        for y in 0..area.height {
-            for x in 0..area.width {
-                let (top, bottom) = (at(x, 2 * y), at(x, 2 * y + 1));
-                let cell = &mut buf[(area.x + x, area.y + y)];
-                cell.set_style(ratatui::style::Style::reset());
-                if top == bottom {
-                    cell.set_symbol(" ").set_bg(bottom);
-                } else {
-                    cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-                }
-            }
-        }
+        Pixels::from_fn(area.width, 2 * area.height, at).render(area, buf);
     });
 }
 
@@ -878,7 +841,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
     let ground = high - 3.0;
     let size = (high * 0.8).min(wide * 0.62);
     let middle = (wide - size * 0.13 - 4.0).floor() + 0.5;
-    let mut canvas = Braille::new(area);
+    let mut canvas = Braille::new(area.width, area.height);
     let steel = mix(NAVE, TAWNY, 0.3);
     canvas.outline(
         (middle - size * 0.13, ground - size - 1.0),
@@ -921,5 +884,5 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(buf);
+    canvas.render(area, buf);
 }
