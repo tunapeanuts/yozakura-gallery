@@ -1,0 +1,50 @@
+[package]
+name = "yozakura-terminal"
+version = "0.1.0"
+edition = "2024"
+description = "Famous places drawn in the terminal in colour, half a cell at a time: slowly moving scenes for ratatui, and a viewer to watch them"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/tunapeanuts/yozakura-terminal"
+readme = "README.md"
+keywords = ["ratatui", "tui", "terminal", "animation", "pixel-art"]
+categories = ["command-line-utilities", "rendering"]
+include = ["/src/**", "/examples/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+[lib]
+name = "yozakura_terminal"
+
+[[bin]]
+name = "yozakura"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[[example]]
+name = "behind-a-list"
+required-features = ["cli"]
+
+[features]
+default = ["cli"]
+# The `yozakura` viewer, and the terminal it needs. A program that only
+# draws the scenes can leave it out.
+cli = ["dep:crossterm", "ratatui/crossterm"]
+
+[dependencies]
+ratatui = { version = "0.30", default-features = false, features = ["std"] }
+time = { version = "0.3", features = ["local-offset"] }
+crossterm = { version = "0.29", optional = true }
+
+# Prebuilt binaries for `cargo binstall`, as the release workflow names them.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/yozakura-{ version }-{ target }.tar.gz"
+bin-dir = "yozakura-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-url = "{ repo }/releases/download/v{ version }/yozakura-{ version }-{ target }.zip"
+pkg-fmt = "zip"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

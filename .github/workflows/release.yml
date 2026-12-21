@@ -1,0 +1,128 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds `yozakura` for each platform and
+# leaves the archives, their checksums and a Homebrew formula on a draft
+# release, to be read over and published by hand.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install musl
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Pack (Linux and macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          name="yozakura-${GITHUB_REF_NAME#v}-${{ matrix.target }}"
+          mkdir "$name"
+          cp "target/${{ matrix.target }}/release/yozakura" README.md LICENSE-MIT LICENSE-APACHE "$name/"
+          tar czf "$name.tar.gz" "$name"
+          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
+      - name: Pack (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "yozakura-$($env:GITHUB_REF_NAME.TrimStart('v'))-${{ matrix.target }}"
+          New-Item -ItemType Directory $name | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/yozakura.exe", README.md, LICENSE-MIT, LICENSE-APACHE $name
+          Compress-Archive $name "$name.zip"
+          $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name.zip" | Out-File -Encoding ascii "$name.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            yozakura-*.tar.gz*
+            yozakura-*.zip*
+
+  release:
+    name: draft the release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Write the Homebrew formula
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          sum() { cut -d ' ' -f 1 "dist/yozakura-${version}-$1.tar.gz.sha256"; }
+          archive() {
+            printf '      url "%s/yozakura-%s-%s.tar.gz"\n' "$base" "$version" "$1"
+            printf '      sha256 "%s"\n' "$(sum "$1")"
+          }
+          {
+            echo 'class Yozakura < Formula'
+            echo '  desc "Famous places drawn in the terminal, slowly moving"'
+            echo "  homepage \"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}\""
+            echo "  version \"${version}\""
+            echo '  license any_of: ["MIT", "Apache-2.0"]'
+            echo ''
+            echo '  on_macos do'
+            echo '    on_arm do'
+            archive aarch64-apple-darwin
+            echo '    end'
+            echo '    on_intel do'
+            archive x86_64-apple-darwin
+            echo '    end'
+            echo '  end'
+            echo ''
+            echo '  on_linux do'
+            echo '    on_arm do'
+            archive aarch64-unknown-linux-musl
+            echo '    end'
+            echo '    on_intel do'
+            archive x86_64-unknown-linux-musl
+            echo '    end'
+            echo '  end'
+            echo ''
+            echo '  def install'
+            echo '    bin.install "yozakura"'
+            echo '  end'
+            echo ''
+            echo '  test do'
+            echo '    assert_match version.to_s, shell_output("#{bin}/yozakura --version")'
+            echo '  end'
+            echo 'end'
+          } > dist/yozakura.rb
+          cat dist/yozakura.rb
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --title "$GITHUB_REF_NAME"
+          --draft
+          --generate-notes
