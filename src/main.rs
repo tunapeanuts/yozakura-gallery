@@ -348,11 +348,30 @@ mod tests {
         };
         assert_eq!(options.scene, Scene::Yozakura);
         assert!(options.sketch);
-        assert!(matches!(read("--list"), Ok(Command::Print(list)) if list.lines().count() == 7));
+        assert!(matches!(
+            read("--list"),
+            Ok(Command::Print(list)) if list.lines().count() == Scene::ALL.len()
+        ));
         assert!(read("atlantis").unwrap_err().contains("unknown scene"));
         assert!(read("venice dubrovnik").is_err());
         assert!(read("--cycle 0.5").is_err());
         assert!(read("--fast").is_err());
+    }
+
+    #[test]
+    fn the_help_names_every_scene_and_its_number_key() {
+        let (_, rest) = HELP
+            .split_once("Scenes:")
+            .expect("the help lists the scenes");
+        let (scenes, _) = rest.split_once("Options:").expect("the options follow");
+        for scene in Scene::ALL {
+            assert!(scenes.contains(scene.name()), "the help leaves out {scene}");
+        }
+        let keys = format!("1 to {}", Scene::ALL.len().min(9));
+        assert!(
+            HELP.contains(&keys),
+            "the help should give the keys as {keys}"
+        );
     }
 
     #[test]
