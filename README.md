@@ -8,7 +8,7 @@
 
 Let Yozakura bloom in your terminal.
 
-![Cherry trees in bloom at night over a moat, with festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.png)
+![Cherry trees in bloom at night over a moat, with festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.gif)
 
 Every scene is drawn from geometry alone, with no images or assets: each pixel asks what stands there, nearest first.
 The clouds drift, the water shimmers, a flag stirs and petals fall, but nothing blinks.
