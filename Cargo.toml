@@ -2,7 +2,7 @@
 name = "yozakura-terminal"
 version = "0.1.0"
 edition = "2024"
-description = "Famous places drawn in the terminal in colour, half a cell at a time: slowly moving scenes for ratatui, and a viewer to watch them"
+description = "Let Yozakura bloom in your terminal: slowly moving scenes for ratatui, and a viewer to watch them"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/tunapeanuts/yozakura-terminal"

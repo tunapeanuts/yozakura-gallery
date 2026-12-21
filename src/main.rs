@@ -18,7 +18,7 @@ use ratatui::{
 use yozakura_terminal::{Panorama, Scene, Sketch};
 
 const HELP: &str = "\
-Famous places drawn in the terminal, half a cell at a time.
+Let Yozakura bloom in your terminal.
 
 Usage: yozakura [SCENE] [OPTIONS]
 

@@ -6,8 +6,7 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#ライセンス)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](https://www.rust-lang.org)
 
-世界の名所を、ターミナルの中に半セル単位のカラーで描き、ゆっくり動かします。
-`yozakura` コマンドで全画面で眺めることも、[ratatui](https://ratatui.rs) のウィジェットとして自分のアプリの背景に置くこともできます。
+夜桜をターミナルに咲かせる。
 
 ![夜のお堀に咲く桜と、両岸に並ぶ屋台、遠くでオレンジに光る東京タワー](docs/images/yozakura.png)
 
@@ -80,6 +79,7 @@ yozakura --list       # 場面の一覧
 
 ## アプリに組み込む
 
+場面は [ratatui](https://ratatui.rs) のウィジェットです。
 ビューアとその端末処理を除いて、ライブラリだけを追加します：
 
 ```toml

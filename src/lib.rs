@@ -1,5 +1,5 @@
-//! Famous places drawn in the terminal, in colour, half a cell at a time,
-//! and slowly moving: widgets for [ratatui].
+//! Let Yozakura bloom in your terminal: slowly moving scenes, as widgets
+//! for [ratatui].
 //!
 //! A [`Panorama`] fills its area with the whole view of a [`Scene`]: each
 //! cell is two pixels, one above the other, drawn as `▀` with the upper

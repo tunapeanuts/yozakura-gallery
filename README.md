@@ -6,8 +6,7 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](https://www.rust-lang.org)
 
-Famous places drawn in the terminal, in colour, half a cell at a time, and slowly moving.
-Watch them full screen with the `yozakura` command, or put them behind your own [ratatui](https://ratatui.rs) app as widgets.
+Let Yozakura bloom in your terminal.
 
 ![Cherry trees in bloom at night over a moat, with festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.png)
 
@@ -76,6 +75,7 @@ yozakura --list       # the scenes
 
 ## Use in your app
 
+The scenes are [ratatui](https://ratatui.rs) widgets.
 Add the crate without the viewer and its terminal:
 
 ```toml
