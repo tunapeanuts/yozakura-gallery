@@ -822,8 +822,8 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
         let Some((_, paints)) = laid.as_ref() else {
             return;
         };
-        let at = |x: u16, row: u16| {
-            let paint = paints[usize::from(row) * usize::from(area.width) + usize::from(x)];
+        let at = |x: i32, row: i32| {
+            let paint = paints[row as usize * usize::from(area.width) + x as usize];
             view.resolve(paint, f64::from(x) + 0.5, f64::from(row) + 0.5)
         };
         Pixels::from_fn(area.width, 2 * area.height, at).render(area, buf);

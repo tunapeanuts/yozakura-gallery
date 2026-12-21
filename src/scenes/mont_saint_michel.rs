@@ -324,10 +324,7 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
         (blend(&parts), open)
     };
 
-    Pixels::from_fn(area.width, 2 * area.height, |x, row| {
-        ground(i32::from(x), i32::from(row)).0
-    })
-    .render(area, buf);
+    Pixels::from_fn(area.width, 2 * area.height, |x, row| ground(x, row).0).render(area, buf);
 
     // The Mount in the sky, and its reflection in the open water: its own
     // dots turned over, dimmed, thinning with depth and broken by still
