@@ -7,5 +7,6 @@ pub(crate) mod edinburgh;
 pub(crate) mod midnight_tokyo;
 pub(crate) mod mont_saint_michel;
 pub(crate) mod mount_fuji;
+pub(crate) mod stone;
 pub(crate) mod venice;
 pub(crate) mod yozakura;

@@ -25,15 +25,16 @@
 
 use std::cell::RefCell;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
 use super::midnight_tokyo;
-use crate::braille::Braille;
-use crate::color::{GOLD, GRANITE, NAVE, RUBRIC, SLATE, mix};
-
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color::Rgb(r, g, b)
-}
+use super::stone::{GOLD, GRANITE, NAVE, RUBRIC, SLATE};
+use crate::{
+    Braille, Pixels,
+    color::{mix, rgb},
+    noise::{hash, noise, noise2},
+    shape::smoothstep,
+};
 
 /// The night sky: deep violet overhead, paler where the city's light lies
 /// on the haze along the horizon, and a few stars.
@@ -134,39 +135,6 @@ const OFFICES: [(f64, f64, f64, f64); 6] = [
     (90.0, 1800.0, 40.0, 90.0),
     (-300.0, 1850.0, 65.0, 200.0),
 ];
-/// A number from 0 to 1 that stays the same for the same arguments.
-fn hash(x: i64, y: i64, salt: u64) -> f64 {
-    let mut h = (x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
-        ^ (y as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f)
-        ^ salt.wrapping_mul(0x1656_67b1_9e37_79f9);
-    h ^= h >> 29;
-    h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    h ^= h >> 32;
-    (h >> 11) as f64 / (1u64 << 53) as f64
-}
-
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-/// A number from 0 to 1 that wanders smoothly along `x`.
-fn noise(x: f64, salt: u64) -> f64 {
-    let cell = x.floor();
-    let (a, b) = (hash(cell as i64, 0, salt), hash(cell as i64 + 1, 0, salt));
-    a + (b - a) * smoothstep(0.0, 1.0, x - cell)
-}
-
-/// A number from 0 to 1 that wanders smoothly over `x`, `y`.
-fn noise2(x: f64, y: f64, salt: u64) -> f64 {
-    let (cx, cy) = (x.floor(), y.floor());
-    let (tx, ty) = (smoothstep(0.0, 1.0, x - cx), smoothstep(0.0, 1.0, y - cy));
-    let at = |dx: i64, dy: i64| hash(cx as i64 + dx, cy as i64 + dy, salt);
-    let upper = at(0, 0) + (at(1, 0) - at(0, 0)) * tx;
-    let lower = at(0, 1) + (at(1, 1) - at(0, 1)) * tx;
-    upper + (lower - upper) * ty
-}
-
 /// A blossom colour, from deep in the trees at 0 to where the lights
 /// catch it brightest at 1.
 fn blossom(light: f64) -> Color {
@@ -813,10 +781,9 @@ impl View {
         mix(color, HAZE, (0.3 * smoothstep(100.0, END, z)) as f32)
     }
 
-    /// Petals drifting down on the air, a pixel each, over `pixels`,
-    /// `width` across and `rows` down.
-    fn petals(&self, pixels: &mut [Color], width: usize, rows: usize) {
-        let (wide, high) = (width as f64, rows as f64);
+    /// Petals drifting down on the air, a pixel each, over `pixels`.
+    fn petals(&self, pixels: &mut Pixels) {
+        let (wide, high) = (f64::from(pixels.width()), f64::from(pixels.rows()));
         let count = (wide * high / 450.0).ceil() as i64;
         let t = self.clock;
         for i in 0..count {
@@ -829,10 +796,7 @@ impl View {
             if x < 0.0 || x >= wide {
                 continue;
             }
-            let at = y.floor() as usize * width + x.floor() as usize;
-            if let Some(pixel) = pixels.get_mut(at) {
-                *pixel = mix(*pixel, PETAL, 0.6);
-            }
+            pixels.blend(x.floor() as i32, y.floor() as i32, PETAL, 0.6);
         }
     }
 }
@@ -886,23 +850,14 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
             .collect();
         Some(pixels)
     });
-    let Some(mut pixels) = painted else {
+    let Some(colors) = painted else {
         return;
     };
-    view.petals(&mut pixels, width, rows);
-    for y in 0..area.height {
-        for x in 0..area.width {
-            let at = 2 * usize::from(y) * width + usize::from(x);
-            let (top, bottom) = (pixels[at], pixels[at + width]);
-            let cell = &mut buf[(area.x + x, area.y + y)];
-            cell.set_style(ratatui::style::Style::reset());
-            if top == bottom {
-                cell.set_symbol(" ").set_bg(bottom);
-            } else {
-                cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-            }
-        }
-    }
+    let mut pixels = Pixels::from_fn(area.width, 2 * area.height, |x, row| {
+        colors[usize::from(row) * width + usize::from(x)]
+    });
+    view.petals(&mut pixels);
+    pixels.render(area, buf);
 }
 
 /// The sketch: Tokyo Tower on the right, a branch of
@@ -914,7 +869,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     let water = high - 3.0;
-    let mut canvas = Braille::new(area);
+    let mut canvas = Braille::new(area.width, area.height);
     let size = (high * 0.72).min(wide * 0.6);
     let middle = (wide - size * 0.13 - 6.0).floor() + 0.5;
     let steel = mix(NAVE, GOLD, 0.3);
@@ -984,5 +939,5 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(buf);
+    canvas.render(area, buf);
 }

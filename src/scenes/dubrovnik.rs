@@ -18,14 +18,15 @@
 
 use std::f64::consts::PI;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
-use crate::braille::Braille;
-use crate::color::{GRANITE, IVORY, NAVE, SLATE, mix};
-
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color::Rgb(r, g, b)
-}
+use super::stone::{GRANITE, IVORY, NAVE, SLATE};
+use crate::{
+    Braille, Pixels,
+    color::{mix, rgb},
+    noise::{hash, noise, noise2},
+    shape::{profile, smoothstep},
+};
 
 /// The open Adriatic, blue far out and deeper below, and the water over
 /// the shallows, turquoise, bright where it is shallowest, and dark where
@@ -91,39 +92,6 @@ fn stone(light: f64) -> Color {
     )
 }
 
-/// A number from 0 to 1 that stays the same for the same arguments.
-fn hash(x: i64, y: i64, salt: u64) -> f64 {
-    let mut h = (x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
-        ^ (y as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f)
-        ^ salt.wrapping_mul(0x1656_67b1_9e37_79f9);
-    h ^= h >> 29;
-    h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    h ^= h >> 32;
-    (h >> 11) as f64 / (1u64 << 53) as f64
-}
-
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-/// A number from 0 to 1 that wanders smoothly along `x`.
-fn noise(x: f64, salt: u64) -> f64 {
-    let cell = x.floor();
-    let (a, b) = (hash(cell as i64, 0, salt), hash(cell as i64 + 1, 0, salt));
-    a + (b - a) * smoothstep(0.0, 1.0, x - cell)
-}
-
-/// A number from 0 to 1 that wanders smoothly over `x`, `y`.
-fn noise2(x: f64, y: f64, salt: u64) -> f64 {
-    let (cx, cy) = (x.floor(), y.floor());
-    let (tx, ty) = (smoothstep(0.0, 1.0, x - cx), smoothstep(0.0, 1.0, y - cy));
-    let at = |dx: i64, dy: i64| hash(cx as i64 + dx, cy as i64 + dy, salt);
-    let upper = at(0, 0) + (at(1, 0) - at(0, 0)) * tx;
-    let lower = at(0, 1) + (at(1, 1) - at(0, 1)) * tx;
-    upper + (lower - upper) * ty
-}
-
 /// Whether `p` lies in the triangle `a`, `b`, `c`.
 fn triangle(p: (f64, f64), a: (f64, f64), b: (f64, f64), c: (f64, f64)) -> bool {
     let side = |(x0, y0): (f64, f64), (x1, y1): (f64, f64)| {
@@ -158,25 +126,6 @@ fn segment(p: (f64, f64), from: (f64, f64), to: (f64, f64)) -> (f64, f64) {
         0.0
     };
     ((p.0 - from.0 - t * dx).hypot(p.1 - from.1 - t * dy), t)
-}
-
-/// The height of a profile of `(across, down)` points at `x`, joined
-/// straight, level beyond its ends.
-fn profile(points: &[(f64, f64)], x: f64) -> f64 {
-    let (first, last) = (points[0], points[points.len() - 1]);
-    if x <= first.0 {
-        return first.1;
-    }
-    if x >= last.0 {
-        return last.1;
-    }
-    points
-        .windows(2)
-        .find(|pair| x >= pair[0].0 && x <= pair[1].0)
-        .map_or(last.1, |pair| {
-            let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
-            y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-        })
 }
 
 /// How much of the sun from the west falls on a round tower `across` its
@@ -891,19 +840,10 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
         return;
     }
     let view = View::new(area.width, horizon.min(area.height - 1), clock);
-    for y in 0..area.height {
-        for x in 0..area.width {
-            let (column, row) = (f64::from(x), 2.0 * f64::from(y));
-            let (top, bottom) = (view.pixel(column, row), view.pixel(column, row + 1.0));
-            let cell = &mut buf[(area.x + x, area.y + y)];
-            cell.set_style(ratatui::style::Style::reset());
-            if top == bottom {
-                cell.set_symbol(" ").set_bg(bottom);
-            } else {
-                cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-            }
-        }
-    }
+    Pixels::from_fn(area.width, 2 * area.height, |x, row| {
+        view.pixel(f64::from(x), f64::from(row))
+    })
+    .render(area, buf);
 }
 
 /// The sketch: Minčeta on its wall on the right and a
@@ -920,7 +860,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
     let middle = (wide - tower * 0.37 - 6.0).floor() + 0.5;
     let wall = water - size * 0.28;
     let left = middle - size * 0.9;
-    let mut canvas = Braille::new(area);
+    let mut canvas = Braille::new(area.width, area.height);
     canvas.outline((left - 1.0, wall - tower - 1.0), (wide, water), |x, y| {
         let (px, py) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
         if let Some(part) = mincheta((px - middle) / tower, (wall - py) / tower, 0.5 / tower) {
@@ -956,5 +896,5 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(buf);
+    canvas.render(area, buf);
 }

@@ -21,14 +21,15 @@
 
 use std::cell::RefCell;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
-use crate::braille::Braille;
-use crate::color::{GRANITE, IVORY, NAVE, RUBRIC, RUST, mix};
-
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color::Rgb(r, g, b)
-}
+use super::stone::{GRANITE, IVORY, NAVE, RUBRIC, RUST};
+use crate::{
+    Braille, Pixels,
+    color::{mix, rgb},
+    noise::{hash, noise, noise2},
+    shape::{profile, smoothstep},
+};
 
 /// The sky, deep blue overhead and paler down to the horizon.
 const ZENITH: Color = rgb(24, 96, 196);
@@ -242,58 +243,6 @@ fn pagoda(s: f64, v: f64, pixel: f64) -> Option<Part> {
         return Some(Part::Wall);
     }
     None
-}
-
-/// A number from 0 to 1 that stays the same for the same arguments.
-fn hash(x: i64, y: i64, salt: u64) -> f64 {
-    let mut h = (x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
-        ^ (y as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f)
-        ^ salt.wrapping_mul(0x1656_67b1_9e37_79f9);
-    h ^= h >> 29;
-    h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    h ^= h >> 32;
-    (h >> 11) as f64 / (1u64 << 53) as f64
-}
-
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-/// A number from 0 to 1 that wanders smoothly along `x`.
-fn noise(x: f64, salt: u64) -> f64 {
-    let cell = x.floor();
-    let (a, b) = (hash(cell as i64, 0, salt), hash(cell as i64 + 1, 0, salt));
-    a + (b - a) * smoothstep(0.0, 1.0, x - cell)
-}
-
-/// A number from 0 to 1 that wanders smoothly over `x`, `y`.
-fn noise2(x: f64, y: f64, salt: u64) -> f64 {
-    let (cx, cy) = (x.floor(), y.floor());
-    let (tx, ty) = (smoothstep(0.0, 1.0, x - cx), smoothstep(0.0, 1.0, y - cy));
-    let at = |dx: i64, dy: i64| hash(cx as i64 + dx, cy as i64 + dy, salt);
-    let upper = at(0, 0) + (at(1, 0) - at(0, 0)) * tx;
-    let lower = at(0, 1) + (at(1, 1) - at(0, 1)) * tx;
-    upper + (lower - upper) * ty
-}
-
-/// The height of a profile of `(across, down)` points at `x`, joined
-/// straight, level beyond its ends.
-fn profile(points: &[(f64, f64)], x: f64) -> f64 {
-    let (first, last) = (points[0], points[points.len() - 1]);
-    if x <= first.0 {
-        return first.1;
-    }
-    if x >= last.0 {
-        return last.1;
-    }
-    points
-        .windows(2)
-        .find(|pair| x >= pair[0].0 && x <= pair[1].0)
-        .map_or(last.1, |pair| {
-            let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
-            y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-        })
 }
 
 /// A blossom colour, from deep in the trees at 0 to in the sun at 1.
@@ -661,9 +610,9 @@ impl View {
     }
 
     /// Petals drifting down from the trees on the wind, a pixel each,
-    /// over `pixels`, `width` across and `rows` down.
-    fn petals(&self, pixels: &mut [Color], width: usize, rows: usize) {
-        let (wide, high) = (width as f64, rows as f64);
+    /// over `pixels`.
+    fn petals(&self, pixels: &mut Pixels) {
+        let (wide, high) = (f64::from(pixels.width()), f64::from(pixels.rows()));
         let from = 0.42 * self.tall;
         if from >= high {
             return;
@@ -681,10 +630,7 @@ impl View {
             if x < 0.0 || x >= wide {
                 continue;
             }
-            let at = y.floor() as usize * width + x.floor() as usize;
-            if let Some(pixel) = pixels.get_mut(at) {
-                *pixel = mix(*pixel, PETAL, 0.85);
-            }
+            pixels.blend(x.floor() as i32, y.floor() as i32, PETAL, 0.85);
         }
     }
 }
@@ -700,7 +646,7 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
     let (width, rows) = (usize::from(area.width), 2 * usize::from(area.height));
     let key = (area.width, area.height, horizon);
     let place = |i: usize| ((i % width) as f64, (i / width) as f64);
-    let mut pixels: Vec<Color> = LAID.with_borrow_mut(|laid| {
+    let colors: Vec<Color> = LAID.with_borrow_mut(|laid| {
         if laid.as_ref().is_none_or(|(at, _)| *at != key) {
             let paints = (0..rows * width)
                 .map(|i| {
@@ -725,23 +671,14 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
             })
             .collect()
     });
-    if pixels.len() < rows * width {
+    if colors.len() < rows * width {
         return;
     }
-    view.petals(&mut pixels, width, rows);
-    for y in 0..area.height {
-        for x in 0..area.width {
-            let at = 2 * usize::from(y) * width + usize::from(x);
-            let (top, bottom) = (pixels[at], pixels[at + width]);
-            let cell = &mut buf[(area.x + x, area.y + y)];
-            cell.set_style(ratatui::style::Style::reset());
-            if top == bottom {
-                cell.set_symbol(" ").set_bg(bottom);
-            } else {
-                cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-            }
-        }
-    }
+    let mut pixels = Pixels::from_fn(area.width, 2 * area.height, |x, row| {
+        colors[usize::from(row) * width + usize::from(x)]
+    });
+    view.petals(&mut pixels);
+    pixels.render(area, buf);
 }
 
 /// The sketch: the pagoda on the right and Fuji on the
@@ -753,7 +690,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     let ground = high - 3.0;
-    let mut canvas = Braille::new(area);
+    let mut canvas = Braille::new(area.width, area.height);
     // The pagoda, its lowest roof standing on the blossom.
     let size = (high * 0.8 / ROOFS[4].0).min(wide * 0.4 / ROOFS[4].2 / 2.0);
     let middle = (wide - size * ROOFS[4].2 - 4.0).floor() + 0.5;
@@ -803,5 +740,5 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
             }
         }
     }
-    canvas.render(buf);
+    canvas.render(area, buf);
 }

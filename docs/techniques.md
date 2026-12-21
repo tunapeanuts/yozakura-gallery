@@ -2,22 +2,18 @@
 
 Every scene in this crate is drawn the same way: no images, no sprites and no assets, only a function that says what colour each pixel is.
 This note goes through how that function is built and what keeps the result calm and legible at a few dozen pixels.
-The file names below are under [`src/scenes/`](../src/scenes/).
+The tools it names, `Pixels`, `Braille` and the modules `color`, `noise` and `shape`, are this crate's own, for drawing scenes of your own; the file names are under [`src/scenes/`](../src/scenes/).
 
 ## Pixels from half blocks
 
 A terminal cell is about twice as tall as it is wide, so it holds two square pixels, one above the other.
 The cell is drawn as `▀` (upper half block): the foreground colour paints the upper pixel and the background colour paints the lower one.
 When both pixels have the same colour, the cell is a space with that background instead, which keeps the output small.
+`Pixels` draws a picture this way; `Pixels::from_fn` asks a function for the colour of each pixel.
 
 ```rust
-let (top, bottom) = (pixels[at], pixels[at + width]);
-let cell = &mut buf[(area.x + x, area.y + y)];
-if top == bottom {
-    cell.set_symbol(" ").set_bg(bottom);
-} else {
-    cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-}
+let picture = Pixels::from_fn(area.width, 2 * area.height, |x, row| pixel(x, row));
+picture.render(area, buf);
 ```
 
 An area of `width × height` cells is therefore a picture of `width × 2·height` pixels.
@@ -55,7 +51,7 @@ The scenes use three ways of placing things.
 
 **A picture in its own units.**
 `edinburgh.rs`, `dubrovnik.rs` and `mount_fuji.rs` describe the view as a flat picture whose units are its own height.
-Outlines are lists of points: `profile(points, x)` gives the height of a skyline or a crag at `x`, and `inside(points, p)` tests a polygon.
+Outlines are lists of points: `shape::profile(points, x)` gives the height of a skyline or a crag at `x`, and `inside(points, p)` tests a polygon.
 A landmark that has to keep its place on any width gets coordinates of its own.
 The pagoda in `mount_fuji.rs` is measured from the tip of its spire so that it stays near the right edge of a wide screen, and the castle in `edinburgh.rs` has its own `Place`, 1.45 times the scale of the rest, so that it holds the middle of the view.
 
@@ -98,7 +94,7 @@ A slender turret on a long plain block reads as a factory chimney, so it was tak
 
 ## Colour and light
 
-Each material has a dark colour and a lit colour, and a part carries a light level from 0 to 1 that mixes between them with `mix(dark, lit, light)`.
+Each material has a dark colour and a lit colour, and a part carries a light level from 0 to 1 that mixes between them with `color::mix(dark, lit, light)`.
 The light comes from somewhere and falls on things in a way that can be reasoned about:
 
 - The castle is floodlit from below, so its stone is brightest at the foot (`smoothstep(top, foot, py)`), the west corner of each building is in shade, and a few columns of the crag catch the light under the walls.
@@ -114,7 +110,7 @@ At dusk in Edinburgh the slate, the stone in shadow and the sky are blue, and on
 ## Variety without randomness
 
 Nothing in a scene is random.
-`hash(x, y, salt)` turns integers into a number from 0 to 1 that is always the same for the same arguments, and `noise(x, salt)` wanders smoothly between such numbers.
+`noise::hash(x, y, salt)` turns integers into a number from 0 to 1 that is always the same for the same arguments, and `noise::noise(x, salt)` wanders smoothly between such numbers; `noise::noise2` does the same over the plane.
 Which windows are lit, how wide a house is, whether its roof is hipped and how its slates are toned all come from hashes of its position.
 The same scene is drawn on every run, on every machine, and a test can compare two frames cell by cell.
 
@@ -126,6 +122,7 @@ The street function walks along the row, rolling each house's width, storeys and
 
 Everything that moves is a function of one clock in seconds.
 No positions or speeds are stored from one frame to the next: a cloud is at `across + clock × 0.0008`, a flag waves as `sin(clock × 0.9 − fx × 4) × fx`, and a petal falls along a path that the clock picks out.
+The petals are drawn last, over the finished picture, with `Pixels::blend`.
 The viewer runs the clock on with real time, but never by more than 0.1 s a frame, so a terminal that was hidden for a minute does not send the clouds leaping when it comes back.
 Holding the clock holds the scene, which is how `--still` works.
 
@@ -162,18 +159,19 @@ It samples the same shape functions at each dot, and `Braille::outline` lights a
 Parts marked as filled, such as a clock face or a flag, are lit wherever they are.
 
 The sketches are drawn in one shared palette of stone colours.
-Each place has that palette in its own colours, and `color::ink` moves each colour to the nearest one of the place's, keeping most of how far it lay from it.
+Each place has that palette in its own colours, in `stone.rs`, and `color::recolor` moves each colour to the nearest one of the place's, keeping most of how far it lay from it.
 
 ## Adding a scene
 
-A new scene is a module in `src/scenes/` with two functions:
+A scene for your own app needs none of this: a function that returns `Pixels`, as in [`examples/moonlit-bay.rs`](../examples/moonlit-bay.rs), is enough.
+To add a scene to the ones here, make a module in `src/scenes/` with two functions:
 
 ```rust
 pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64);
 pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64);
 ```
 
-It also needs a variant of `Scene` in `src/lib.rs` with its name and title, and a palette in `src/color.rs` for its sketch.
+It also needs a variant of `Scene` in `src/lib.rs` with its name and title, listed in `Scene::ALL` and in the two `match`es that call each scene, and a palette in `src/scenes/stone.rs` for its sketch.
 The tests in `src/lib.rs` draw every scene at several sizes and check that each fills its area, holds still when its clock does, and changes only a little from one frame to the next.
 
 While drawing, it helps to render the buffer to an image at a few sizes, from 60 × 20 up to 240 × 66, and look at them side by side.

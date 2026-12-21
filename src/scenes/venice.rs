@@ -16,14 +16,15 @@
 
 use std::f64::consts::PI;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color};
+use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
 
-use crate::braille::Braille;
-use crate::color::{GOLD, GRANITE, IVORY, NAVE, SEA, SLATE, mix};
-
-const fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color::Rgb(r, g, b)
-}
+use super::stone::{GOLD, GRANITE, IVORY, NAVE, SEA, SLATE};
+use crate::{
+    Braille, Pixels,
+    color::{mix, rgb},
+    noise::hash,
+    shape::smoothstep,
+};
 
 // The sky of a fair day with high thin cloud in it: a soft blue overhead,
 // pale grey along the water, and heaped clouds, white going grey beneath.
@@ -104,22 +105,6 @@ impl Part {
             }
         }
     }
-}
-
-/// A number from 0 to 1 that stays the same for the same arguments.
-fn hash(x: i64, y: i64, salt: u64) -> f64 {
-    let mut h = (x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
-        ^ (y as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f)
-        ^ salt.wrapping_mul(0x1656_67b1_9e37_79f9);
-    h ^= h >> 29;
-    h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    h ^= h >> 32;
-    (h >> 11) as f64 / (1u64 << 53) as f64
-}
-
-fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
-    let t = ((x - from) / (to - from)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 /// Santa Maria della Salute, `middle` pixels across, its foot on the row
@@ -958,19 +943,10 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
         return;
     }
     let view = View::new(area.width, area.height, horizon.min(area.height - 1), clock);
-    for y in 0..area.height {
-        for x in 0..area.width {
-            let (column, row) = (f64::from(x), 2.0 * f64::from(y));
-            let (top, bottom) = (view.pixel(column, row), view.pixel(column, row + 1.0));
-            let cell = &mut buf[(area.x + x, area.y + y)];
-            cell.set_style(ratatui::style::Style::reset());
-            if top == bottom {
-                cell.set_symbol(" ").set_bg(bottom);
-            } else {
-                cell.set_symbol("▀").set_fg(top).set_bg(bottom);
-            }
-        }
-    }
+    Pixels::from_fn(area.width, 2 * area.height, |x, row| {
+        view.pixel(f64::from(x), f64::from(row))
+    })
+    .render(area, buf);
 }
 
 /// The sketch: the Salute on the right and a gondola on
@@ -988,7 +964,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
         foot: water,
         size,
     };
-    let mut canvas = Braille::new(area);
+    let mut canvas = Braille::new(area.width, area.height);
     let faint = |part: Option<Part>| {
         part.map(|part| {
             let thin = !matches!(part, Part::Stone(_) | Part::Lead(_) | Part::Opening);
@@ -1024,5 +1000,5 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(buf);
+    canvas.render(area, buf);
 }

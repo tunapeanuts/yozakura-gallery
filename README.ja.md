@@ -10,53 +10,87 @@
 
 ![夜のお堀に咲く桜と、両岸に並ぶ屋台、遠くでオレンジに光る東京タワー](docs/images/yozakura.gif)
 
-どの場面も画像や素材を使わず、形の計算だけで描いています。
-画素ごとに、手前から順に「そこに何が立っているか」を調べて色を決めます。
-雲は流れ、水面はきらめき、旗はなびき、花びらは舞いますが、点滅するものはありません。
-構図、光、動き、計算を軽く保つ工夫は [場面の描き方](docs/techniques.ja.md) にまとめました。
-自分で場面を描きたい人の参考になるはずです。
+ターミナルに動く場面を描くための道具です。
+どれも [ratatui](https://ratatui.rs) のウィジェットとして使えます。
+場面は画像や素材を使わず、形の計算だけで描きます。
 
-## インストール
+## 自分で描く
 
-Rust がある場合：
+ここにある場面と同じ描き方に沿えば、山でも街でも海でも、好きな景色を同じ落ち着いた見え方で描けます。
+決まりは 3 つです。
 
-```sh
-cargo install yozakura-terminal
+1. **画素ごとに、手前から順に「ここに何があるか」を調べる。**
+   画素は稜線、月、空の順に尋ね、最初に当たったものの色になります。
+2. **動きはすべて 1 つの時計で決める。**
+   雲の位置も水面の揺れも時計から計算するので、時計を止めれば場面も止まります。
+   ゆっくり流れたりきらめいたりはしても、点滅はさせません。
+3. **乱数の代わりに `hash` を使う。**
+   どの窓に灯りがともるか、星がどこにあるかが毎フレーム同じになるので、画面がちらつきません。
+
+```toml
+[dependencies]
+yozakura-terminal = { version = "0.1", default-features = false }
 ```
 
-[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) を使うと、コンパイルせずにビルド済みのバイナリを取得できます：
+```rust
+use ratatui::Frame;
+use yozakura_terminal::{
+    Pixels,
+    color::{mix, rgb},
+    noise::{hash, noise, noise2},
+    shape::smoothstep,
+};
 
-```sh
-cargo binstall yozakura-terminal
+/// 暗い稜線の上の月と星、流れる薄雲。
+fn night(width: u16, rows: u16, seconds: f64) -> Pixels {
+    let (wide, high) = (f64::from(width), f64::from(rows));
+    let moon = (0.7 * wide, 0.3 * high);
+    Pixels::from_fn(width, rows, |x, row| {
+        let (x, y) = (f64::from(x) + 0.5, f64::from(row) + 0.5);
+        // 1. 手前から順に：稜線、月、空。
+        if y > high * (0.6 + 0.15 * noise(x / 16.0, 1)) {
+            return rgb(12, 12, 24);
+        }
+        let distance = (x - moon.0).hypot(y - moon.1);
+        if distance < 4.0 {
+            return rgb(246, 238, 212);
+        }
+        // 2. 時計で雲を動かす。
+        let cloud = smoothstep(0.6, 0.8, noise2(x / 14.0 + seconds * 0.05, y / 3.0, 2));
+        // 3. 雲のないところに、毎フレーム同じ星。
+        let star = hash(x as i64, y as i64, 3) < 0.005 && cloud == 0.0;
+        let sky = mix(rgb(10, 12, 40), rgb(70, 52, 96), (y / high) as f32);
+        let sky = if star { rgb(214, 214, 236) } else { sky };
+        let glow = 1.0 - smoothstep(4.0, 30.0, distance);
+        mix(sky, rgb(200, 190, 214), (0.5 * glow + 0.3 * cloud) as f32)
+    })
+}
+
+fn draw(frame: &mut Frame, seconds: f64) {
+    let area = frame.area();
+    frame.render_widget(night(area.width, 2 * area.height, seconds), area);
+}
 ```
 
-Rust がない場合は、[Releases](https://github.com/tunapeanuts/yozakura-terminal/releases) から Linux、macOS、Windows 向けのアーカイブをダウンロードして展開し、`yozakura` を `PATH` の通った場所に置いてください。
+ターミナルの 1 つのセルには、この画素が上下に 2 つ入ります。
+そのため、24 ビットカラーを表示できるターミナルが必要です。
 
-24 ビットカラーを表示できるターミナルが必要です。
-線画（スケッチ）には点字の文字を含むフォントが必要です。
-
-## 眺める
-
-```sh
-yozakura              # 夜桜
-yozakura edinburgh    # 名前で場面を選ぶ
-yozakura --cycle 60   # 1 分ごとに次の場面へ
-yozakura --list       # 場面の一覧
-```
-
-| キー | |
+| 道具 | |
 | --- | --- |
-| `→` `l` `n` / `←` `h` `p` | 次の場面、前の場面 |
-| `1` から `7` | 番号で場面を選ぶ |
-| `s` | カラーと淡い線画を切り替える |
-| `Space` | 場面を止める、また動かす |
-| `i` | 説明の帯を表示する、隠す |
-| `q` `Esc` `Ctrl+C` | 終了 |
+| `Pixels` | 1 つのセルに 2 つずつ置く正方形の画素 |
+| `Braille` | 1 つのセルに 8 つずつ置く点字の点で描く細い線。文字の背後に置く |
+| `color` | 色を作る `rgb`、空や霞や光を作る `mix`、描いたものを別の色の組に移す `recolor` |
+| `noise` | `hash`、`noise`、`noise2`。乱数のように見えて毎回同じ値になるので、画面がちらつかない |
+| `shape` | 輪郭をぼかす `smoothstep`、稜線や屋根の線を引く `profile` |
 
-`--sketch` を付けると淡い線画で始まり、`--still` を付けると止まった状態で始まります。
-すべてのオプションは `yozakura --help` で確認できます。
+<p align="center"><img src="docs/images/moonlit-bay.png" alt="月の下の入り江。岬の村に灯りがともり、水面に月の道が映る"></p>
+
+[`examples/moonlit-bay.rs`](examples/moonlit-bay.rs) は、この道具だけで 1 つの場面を描いた例です（`cargo run --example moonlit-bay` で動きます）。
+どの大きさでも崩れない構図の決め方から、1 フレームを軽く保つ工夫までは、[場面の描き方](docs/techniques.ja.md) にまとめました。
 
 ## 場面
+
+この道具で何が描けるかの見本として、7 つの場面を収めています。
 
 <table>
   <tr>
@@ -77,15 +111,41 @@ yozakura --list       # 場面の一覧
   </tr>
 </table>
 
-## アプリに組み込む
+自分で描いた場面を、ここに加えることもできます。
+置き場所は [場面を加える](docs/techniques.ja.md#場面を加える) に書きました。
 
-場面は [ratatui](https://ratatui.rs) のウィジェットです。
-ビューアとその端末処理を除いて、ライブラリだけを追加します：
+### 眺める
 
-```toml
-[dependencies]
-yozakura-terminal = { version = "0.1", default-features = false }
+`yozakura` コマンドで、場面を全画面に表示できます。
+
+```sh
+cargo install yozakura-terminal
 ```
+
+[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) を使うと、コンパイルせずにビルド済みのバイナリを取得できます（`cargo binstall yozakura-terminal`）。
+Rust がない場合は、[Releases](https://github.com/tunapeanuts/yozakura-terminal/releases) から Linux、macOS、Windows 向けのアーカイブをダウンロードして展開し、`yozakura` を `PATH` の通った場所に置いてください。
+
+```sh
+yozakura              # 夜桜
+yozakura edinburgh    # 名前で場面を選ぶ
+yozakura --cycle 60   # 1 分ごとに次の場面へ
+yozakura --list       # 場面の一覧
+```
+
+| キー | |
+| --- | --- |
+| `→` `l` `n` / `←` `h` `p` | 次の場面、前の場面 |
+| `1` から `7` | 番号で場面を選ぶ |
+| `s` | カラーと淡い線画を切り替える |
+| `Space` | 場面を止める、また動かす |
+| `i` | 説明の帯を表示する、隠す |
+| `q` `Esc` `Ctrl+C` | 終了 |
+
+`--sketch` を付けると淡い線画で始まり、`--still` を付けると止まった状態で始まります。
+すべてのオプションは `yozakura --help` で確認できます。
+線画（スケッチ）には点字の文字を含むフォントが必要です。
+
+### アプリに組み込む
 
 `Panorama` は領域全体に場面を描きます。
 時計（秒）を実際の時間に合わせて進めると、場面が動きます。
@@ -129,7 +189,7 @@ fn draw(frame: &mut Frame, seconds: f64) {
 ## 場面の由来
 
 これらの場面は、ターミナル向け Markdown エディタ [notrium](https://github.com/tunapeanuts/notrium) の背景として描いたものです。
-単独で眺めたり再利用したりできるよう、ここにまとめました。
+ここにある道具は、その場面から取り出しました。
 
 ## ライセンス
 
