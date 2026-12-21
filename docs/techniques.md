@@ -131,7 +131,8 @@ The clouds drift too slowly to see them move, the light on water slides, the red
 Nothing switches on and off, and a cell never jumps from one colour to an unrelated one; `mont_saint_michel.rs` has a test that the ripples rise from nothing and never jump.
 Calm motion is what lets a scene stay behind an app without pulling the eye away from it.
 
-One thing keeps real time: the clock on Edinburgh's tower shows the local hour and minute when it is big enough to show hands.
+Even the clock on Edinburgh's tower is set by the one clock: when it is big enough to show hands, it reads the clock as the time of day, in seconds since midnight.
+The viewer starts its clock at the local time, so the tower shows the hour it is.
 
 ## Keeping it cheap
 

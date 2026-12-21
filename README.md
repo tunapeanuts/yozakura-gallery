@@ -8,7 +8,7 @@
 
 Let Yozakura bloom in your terminal.
 
-![Cherry trees in bloom at night over a moat, with festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.gif)
+![The yozakura command typed in a terminal window, which then fills with cherry trees in bloom at night over a moat, festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.gif)
 
 Tools for drawing scenes that move in the terminal, as [ratatui](https://ratatui.rs) widgets.
 A scene is drawn from geometry alone, with no images or assets.
@@ -144,6 +144,7 @@ The sketches need a font with the Braille patterns.
 ### Use them in your app
 
 A `Panorama` fills its area with a scene; run its clock on with the time and the scene moves.
+The same clock always draws the same picture; the clock on Edinburgh's tower reads it as the time of day, in seconds since midnight.
 
 ```rust
 use ratatui::Frame;

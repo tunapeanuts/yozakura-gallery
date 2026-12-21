@@ -31,11 +31,11 @@ required-features = ["cli"]
 default = ["cli"]
 # The `yozakura` viewer, and the terminal it needs. A program that only
 # draws the scenes can leave it out.
-cli = ["dep:crossterm", "ratatui/crossterm"]
+cli = ["dep:crossterm", "dep:time", "ratatui/crossterm"]
 
 [dependencies]
 ratatui = { version = "0.30", default-features = false, features = ["std"] }
-time = { version = "0.3", features = ["local-offset"] }
+time = { version = "0.3", features = ["local-offset"], optional = true }
 crossterm = { version = "0.29", optional = true }
 
 # Prebuilt binaries for `cargo binstall`, as the release workflow names them.

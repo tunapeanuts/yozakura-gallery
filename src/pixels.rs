@@ -15,7 +15,9 @@ use crate::color::mix;
 ///
 /// Pixels are counted from the top left: `x` across, `row` down. An area
 /// `width` cells across and `height` down holds `width` pixels across and
-/// `2 * height` down.
+/// `2 * height` down. Sizes are `u16`, as in ratatui; places are `i32`, so
+/// that something drawn partly off any edge, such as a petal blown in from
+/// the left, can be placed as it is, and what falls outside is let go.
 ///
 /// ```
 /// use ratatui::{buffer::Buffer, layout::Rect, widgets::Widget};
@@ -25,7 +27,7 @@ use crate::color::mix;
 /// let rows = 2 * area.height;
 /// // A sky from deep blue overhead to dusky rose at the foot.
 /// let sky = Pixels::from_fn(area.width, rows, |_, row| {
-///     mix(rgb(14, 16, 44), rgb(150, 90, 110), f32::from(row) / f32::from(rows))
+///     mix(rgb(14, 16, 44), rgb(150, 90, 110), row as f32 / f32::from(rows))
 /// });
 /// let mut buf = Buffer::empty(area);
 /// sky.render(area, &mut buf);
@@ -54,10 +56,10 @@ impl Pixels {
     /// Drawing a scene as a function of the pixel lets each pixel ask what
     /// stands there, nearest first, and take the colour of the first thing
     /// it finds.
-    pub fn from_fn(width: u16, rows: u16, mut pixel: impl FnMut(u16, u16) -> Color) -> Self {
+    pub fn from_fn(width: u16, rows: u16, mut pixel: impl FnMut(i32, i32) -> Color) -> Self {
         let mut colors = Vec::with_capacity(usize::from(width) * usize::from(rows));
-        for row in 0..rows {
-            for x in 0..width {
+        for row in 0..i32::from(rows) {
+            for x in 0..i32::from(width) {
                 colors.push(pixel(x, row));
             }
         }

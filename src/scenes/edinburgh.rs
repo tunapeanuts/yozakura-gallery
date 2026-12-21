@@ -18,12 +18,12 @@
 //! What holds still is worked out once for each size of the screen; each frame
 //! only the sky, the flag and the clock are drawn afresh. Nothing blinks: the
 //! clouds drift too slowly to see them move, the flag stirs, and the clock
-//! keeps the time.
+//! shows the time of day the scene's clock gives, read as seconds since
+//! midnight.
 
 use std::{cell::RefCell, f64::consts::TAU};
 
 use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-use time::OffsetDateTime;
 
 use super::stone::{GOLD, GRANITE, NAVE, SAND, SLATE};
 use crate::{
@@ -382,6 +382,13 @@ fn flag(place: &Place, x: f64, row: f64, clock: f64) -> Option<Part> {
 /// How many pixels wide and high the flag flies.
 fn flag_size(place: &Place) -> (f64, f64) {
     ((0.03 * place.unit).max(2.0), (0.017 * place.unit).max(1.5))
+}
+
+/// The hour and minute the tower's clock shows: `clock` read as seconds
+/// since midnight.
+fn time_of_day(clock: f64) -> (u8, u8) {
+    let minutes = (clock / 60.0).floor().rem_euclid(24.0 * 60.0) as u16;
+    ((minutes / 60) as u8, (minutes % 60) as u8)
 }
 
 /// What of the hotel's clock tower stands at the pixel `x` across and
@@ -1041,12 +1048,11 @@ impl View {
             },
             width,
         );
-        let now = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
         Self {
             place,
             keep,
             clock,
-            time: (now.hour(), now.minute()),
+            time: time_of_day(clock),
             near,
             first,
             middle,
@@ -1222,7 +1228,7 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
             .collect()
     });
     Pixels::from_fn(area.width, 2 * area.height, |x, row| {
-        pixels[usize::from(row) * width + usize::from(x)]
+        pixels[row as usize * width + x as usize]
     })
     .render(area, buf);
 }
@@ -1249,10 +1255,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
         unit: tower_unit,
         top: high - 0.58 * tower_unit,
     };
-    let time = {
-        let now = OffsetDateTime::now_local().unwrap_or_else(|_| OffsetDateTime::now_utc());
-        (now.hour(), now.minute())
-    };
+    let time = time_of_day(clock);
     let mut canvas = Braille::new(area.width, area.height);
     // Clock and flag are filled; the rest is outlined.
     let faint = |part: Option<Part>| {
@@ -1289,4 +1292,17 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
         },
     );
     canvas.render(area, buf);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_clock_reads_seconds_since_midnight() {
+        assert_eq!(time_of_day(0.0), (0, 0));
+        assert_eq!(time_of_day(21.0 * 3600.0 + 7.0 * 60.0 + 59.9), (21, 7));
+        assert_eq!(time_of_day(86_400.0 + 90.0), (0, 1));
+        assert_eq!(time_of_day(-60.0), (23, 59));
+    }
 }

@@ -854,7 +854,7 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
         return;
     };
     let mut pixels = Pixels::from_fn(area.width, 2 * area.height, |x, row| {
-        colors[usize::from(row) * width + usize::from(x)]
+        colors[row as usize * width + x as usize]
     });
     view.petals(&mut pixels);
     pixels.render(area, buf);

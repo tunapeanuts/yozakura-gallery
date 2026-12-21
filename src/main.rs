@@ -140,6 +140,18 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
     Ok(Command::Show(options))
 }
 
+/// The local time of day, in seconds since midnight: the scenes' clock
+/// starts there, so that the clock on Edinburgh's tower shows the hour it
+/// is. After a long pause the clock runs on from where it stopped rather
+/// than leaping, so the tower then falls a little behind.
+fn seconds_since_midnight() -> f64 {
+    let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    f64::from(now.hour()) * 3600.0
+        + f64::from(now.minute()) * 60.0
+        + f64::from(now.second())
+        + f64::from(now.nanosecond()) / 1e9
+}
+
 /// The scene on the screen, and how it is shown.
 struct Viewer {
     scene: Scene,
@@ -168,7 +180,7 @@ impl Viewer {
             scene: options.scene,
             sketch: options.sketch,
             moving: !options.still,
-            clock: 0.0,
+            clock: seconds_since_midnight(),
             cycle: options.cycle,
             since: now,
             caption: Caption::Until(now + CAPTION),

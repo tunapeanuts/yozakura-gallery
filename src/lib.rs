@@ -291,7 +291,10 @@ impl Panorama {
     }
 
     /// Sets the clock, in seconds: run it on with the time and the scene
-    /// moves, hold it and the scene holds still.
+    /// moves, hold it and the scene holds still. The same clock always
+    /// draws the same picture. The clock on Edinburgh's tower reads it as
+    /// the time of day, in seconds since midnight; start the clock there
+    /// for the tower to show the hour it is.
     #[must_use]
     pub const fn clock(mut self, seconds: f64) -> Self {
         self.clock = seconds;
