@@ -11,36 +11,42 @@ Let Yozakura bloom in your terminal.
 ![Cherry trees in bloom at night over a moat, with festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.gif)
 
 Tools for drawing scenes that move in the terminal, as [ratatui](https://ratatui.rs) widgets.
-A scene is drawn from geometry alone, with no images or assets: each pixel asks what stands there, nearest first, and a clock sets it moving.
-The clouds drift, the water shimmers and petals fall, but nothing blinks.
+A scene is drawn from geometry alone, with no images or assets.
 
 ## Draw your own
+
+Follow the way the scenes here are drawn, and any view you like, whether mountains, a town or the sea, comes out with the same calm look.
+There are three rules:
+
+1. **Ask each pixel what stands there, nearest first.**
+   A pixel asks the ridge, then the moon, then the sky, and takes the colour of the first one there.
+2. **Move everything with one clock.**
+   Where the clouds are and how the water ripples are worked out from the clock, so holding the clock holds the scene.
+   Things drift and shimmer, but nothing blinks.
+3. **Use `hash` where you would use random numbers.**
+   Which windows are lit and where the stars are come out the same in every frame, so nothing flickers.
 
 ```toml
 [dependencies]
 yozakura-terminal = { version = "0.1", default-features = false }
 ```
 
-A terminal cell is about twice as tall as it is wide, so it can hold two square pixels, one above the other.
-`Pixels` draws them as `▀`, the upper pixel's colour in front and the lower one's behind, so the terminal needs 24-bit colour.
-A scene is then a function of the pixel:
-
 ```rust
 use ratatui::Frame;
 use yozakura_terminal::{
     Pixels,
     color::{mix, rgb},
-    noise::{noise, noise2},
+    noise::{hash, noise, noise2},
     shape::smoothstep,
 };
 
-/// A moon over a dark ridge, with thin cloud drifting past.
+/// A moon over a dark ridge, with stars and thin cloud drifting past.
 fn night(width: u16, rows: u16, seconds: f64) -> Pixels {
     let (wide, high) = (f64::from(width), f64::from(rows));
     let moon = (0.7 * wide, 0.3 * high);
     Pixels::from_fn(width, rows, |x, row| {
         let (x, y) = (f64::from(x) + 0.5, f64::from(row) + 0.5);
-        // Nearest first: the ridge, then the moon, then the sky.
+        // 1. Nearest first: the ridge, then the moon, then the sky.
         if y > high * (0.6 + 0.15 * noise(x / 16.0, 1)) {
             return rgb(12, 12, 24);
         }
@@ -48,9 +54,13 @@ fn night(width: u16, rows: u16, seconds: f64) -> Pixels {
         if distance < 4.0 {
             return rgb(246, 238, 212);
         }
-        let sky = mix(rgb(10, 12, 40), rgb(70, 52, 96), (y / high) as f32);
-        let glow = 1.0 - smoothstep(4.0, 30.0, distance);
+        // 2. The clock moves the clouds.
         let cloud = smoothstep(0.6, 0.8, noise2(x / 14.0 + seconds * 0.05, y / 3.0, 2));
+        // 3. The same stars in every frame, where there is no cloud.
+        let star = hash(x as i64, y as i64, 3) < 0.005 && cloud == 0.0;
+        let sky = mix(rgb(10, 12, 40), rgb(70, 52, 96), (y / high) as f32);
+        let sky = if star { rgb(214, 214, 236) } else { sky };
+        let glow = 1.0 - smoothstep(4.0, 30.0, distance);
         mix(sky, rgb(200, 190, 214), (0.5 * glow + 0.3 * cloud) as f32)
     })
 }
@@ -60,6 +70,8 @@ fn draw(frame: &mut Frame, seconds: f64) {
     frame.render_widget(night(area.width, 2 * area.height, seconds), area);
 }
 ```
+
+Each terminal cell shows two of these pixels, one above the other, so the terminal needs to show 24-bit colour.
 
 | Tool | |
 | --- | --- |

@@ -13,38 +13,41 @@
 ターミナルに動く場面を描くための道具です。
 どれも [ratatui](https://ratatui.rs) のウィジェットとして使えます。
 場面は画像や素材を使わず、形の計算だけで描きます。
-画素ごとに、手前から順に「そこに何が立っているか」を調べて色を決め、時計を進めると場面が動きます。
-雲は流れ、水面はきらめき、花びらは舞いますが、点滅するものはありません。
 
 ## 自分で描く
+
+ここにある場面と同じ描き方に沿えば、山でも街でも海でも、好きな景色を同じ落ち着いた見え方で描けます。
+決まりは 3 つです。
+
+1. **画素ごとに、手前から順に「ここに何があるか」を調べる。**
+   画素は稜線、月、空の順に尋ね、最初に当たったものの色になります。
+2. **動きはすべて 1 つの時計で決める。**
+   雲の位置も水面の揺れも時計から計算するので、時計を止めれば場面も止まります。
+   ゆっくり流れたりきらめいたりはしても、点滅はさせません。
+3. **乱数の代わりに `hash` を使う。**
+   どの窓に灯りがともるか、星がどこにあるかが毎フレーム同じになるので、画面がちらつきません。
 
 ```toml
 [dependencies]
 yozakura-terminal = { version = "0.1", default-features = false }
 ```
 
-ターミナルのセルは縦が横のおよそ 2 倍なので、1 つのセルに正方形の画素を上下に 2 つ置けます。
-`Pixels` はこの 2 つを `▀` で描きます。
-文字の色が上の画素、背景の色が下の画素です。
-そのため、24 ビットカラーを表示できるターミナルが必要です。
-場面は、画素ごとに色を返す関数として書きます：
-
 ```rust
 use ratatui::Frame;
 use yozakura_terminal::{
     Pixels,
     color::{mix, rgb},
-    noise::{noise, noise2},
+    noise::{hash, noise, noise2},
     shape::smoothstep,
 };
 
-/// A moon over a dark ridge, with thin cloud drifting past.
+/// 暗い稜線の上の月と星、流れる薄雲。
 fn night(width: u16, rows: u16, seconds: f64) -> Pixels {
     let (wide, high) = (f64::from(width), f64::from(rows));
     let moon = (0.7 * wide, 0.3 * high);
     Pixels::from_fn(width, rows, |x, row| {
         let (x, y) = (f64::from(x) + 0.5, f64::from(row) + 0.5);
-        // Nearest first: the ridge, then the moon, then the sky.
+        // 1. 手前から順に：稜線、月、空。
         if y > high * (0.6 + 0.15 * noise(x / 16.0, 1)) {
             return rgb(12, 12, 24);
         }
@@ -52,9 +55,13 @@ fn night(width: u16, rows: u16, seconds: f64) -> Pixels {
         if distance < 4.0 {
             return rgb(246, 238, 212);
         }
-        let sky = mix(rgb(10, 12, 40), rgb(70, 52, 96), (y / high) as f32);
-        let glow = 1.0 - smoothstep(4.0, 30.0, distance);
+        // 2. 時計で雲を動かす。
         let cloud = smoothstep(0.6, 0.8, noise2(x / 14.0 + seconds * 0.05, y / 3.0, 2));
+        // 3. 雲のないところに、毎フレーム同じ星。
+        let star = hash(x as i64, y as i64, 3) < 0.005 && cloud == 0.0;
+        let sky = mix(rgb(10, 12, 40), rgb(70, 52, 96), (y / high) as f32);
+        let sky = if star { rgb(214, 214, 236) } else { sky };
+        let glow = 1.0 - smoothstep(4.0, 30.0, distance);
         mix(sky, rgb(200, 190, 214), (0.5 * glow + 0.3 * cloud) as f32)
     })
 }
@@ -64,6 +71,9 @@ fn draw(frame: &mut Frame, seconds: f64) {
     frame.render_widget(night(area.width, 2 * area.height, seconds), area);
 }
 ```
+
+ターミナルの 1 つのセルには、この画素が上下に 2 つ入ります。
+そのため、24 ビットカラーを表示できるターミナルが必要です。
 
 | 道具 | |
 | --- | --- |
