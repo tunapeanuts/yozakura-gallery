@@ -15,7 +15,6 @@ Everything here is drawn from geometry alone, with no images or assets:
 - **Themes**, in [`themes/`](themes/): one Rust file each, a scene that fills the terminal, from Mont-Saint-Michel at dusk to cherry blossom at night in Tokyo. [notrium](https://github.com/tunapeanuts/notrium) can take each of them as its theme.
 - **The app**, `yozakura-gallery`: search the themes by name, by what they show or by tag, and watch any of them full screen, while one of them, chosen at random, stands behind the list.
 - **The tools** they are drawn with, as [ratatui](https://ratatui.rs) widgets, and [a guide to making a theme](docs/making-themes.md).
-- **Uis**, in [`ui/`](ui/): one Rust file each, the look of notrium's Graph, where it shows a vault as a town, from Gothic fronts of stone to castles under wide roofs. notrium comes with both that are here, and [a guide to making a ui](docs/making-ui.md) shows how to draw another.
 
 ## The app
 
@@ -86,6 +85,19 @@ notrium builds it the first time, which can take a minute, and `t` or `Ctrl+T` t
 A theme of your own is one Rust file with a function that gives the colour of each pixel.
 [Making a theme](docs/making-themes.md) gives the basic form, the tips for drawing it well, and how to watch it in the app.
 To add it to the gallery, open a pull request that adds it to `themes/`.
+
+<details>
+<summary>For notrium users: the uis of the Graph</summary>
+
+The files in [`ui/`](ui/) draw notrium's Graph, the screen where it shows a vault as a town: [`european.rs`](ui/european.rs), Gothic, Baroque and Romanesque fronts of stone, and [`japanese.rs`](ui/japanese.rs), castles, halls and houses under wide roofs.
+notrium comes with both, and draws the Graph with the one the theme names in its `ARCHITECTURE`; `u` on the Graph, or `notrium --ui japanese`, chooses another.
+To use a ui of your own, put its file in `~/.config/notrium/ui/`: notrium builds it as it does a theme, and `u` then comes to it after its own two.
+[Making a ui](docs/making-ui.md) says what a ui file holds and how to check it.
+
+In the app, `Tab` turns from the themes to the uis, and `yozakura-gallery --in ui` opens among them.
+Each ui is shown with its buildings close up and the town plan it draws.
+
+</details>
 
 ## Draw with the library
 

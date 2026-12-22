@@ -1,4 +1,5 @@
-//! What the gallery holds: the themes in `themes/`, and how to find them.
+//! What the gallery holds: the files on each of its shelves, the themes in
+//! `themes/` and the uis in `ui/`, and how to find them.
 
 use std::fmt;
 
@@ -7,6 +8,47 @@ use ratatui::{
     layout::Rect,
     style::{Color, Style},
 };
+use yozakura_gallery::town::{Ink, Kind, Pen, Piece};
+
+use crate::preview;
+
+/// A shelf of the gallery: one of its folders, and the files in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Shelf {
+    /// Scenes that fill the terminal, in `themes/`.
+    #[default]
+    Themes,
+    /// The looks of a program's screens, in `ui/`.
+    Ui,
+}
+
+impl Shelf {
+    /// Every shelf, in the order Tab goes through them.
+    pub(crate) const ALL: [Self; 2] = [Self::Themes, Self::Ui];
+
+    /// Its folder, by which the gallery and `--in` name it.
+    pub(crate) fn folder(self) -> &'static str {
+        match self {
+            Self::Themes => "themes",
+            Self::Ui => "ui",
+        }
+    }
+
+    /// The shelf of the folder `folder`, with or without its `/`.
+    pub(crate) fn named(folder: &str) -> Option<Self> {
+        let folder = folder.trim().trim_end_matches('/').to_ascii_lowercase();
+        Self::ALL.into_iter().find(|shelf| shelf.folder() == folder)
+    }
+
+    /// The shelf after this one.
+    pub(crate) fn next(self) -> Self {
+        let at = Self::ALL
+            .iter()
+            .position(|&shelf| shelf == self)
+            .unwrap_or(0);
+        Self::ALL[(at + 1) % Self::ALL.len()]
+    }
+}
 
 /// A theme from `themes/`, built into the app by `build.rs`. What it leaves
 /// out comes from [`defaults`].
@@ -29,6 +71,29 @@ pub(crate) struct Theme {
 
 include!(concat!(env!("OUT_DIR"), "/themes.rs"));
 
+/// A figure in the streets of a town plan: at full size, and in one cell.
+pub(crate) type Figure = (&'static [&'static str], &'static [&'static str]);
+
+/// A ui from `ui/`, built into the app by `build.rs`: everything its file
+/// gives (see `docs/making-ui.md`).
+pub(crate) struct Ui {
+    pub(crate) name: &'static str,
+    /// Its file, from the top of the repository.
+    pub(crate) file: &'static str,
+    /// The first paragraph of the file's `//!` lines.
+    pub(crate) about: &'static str,
+    pub(crate) tags: &'static [&'static str],
+    pub(crate) kinds: [&'static str; 3],
+    pub(crate) parts: [&'static str; 5],
+    pub(crate) frame: fn(&mut Pen, Kind, &[usize], &Ink),
+    pub(crate) piece: fn(&mut Pen, Kind, (usize, usize), Option<&Piece>, &Ink),
+    pub(crate) alone: fn(&mut Pen, usize, usize, Color),
+    pub(crate) miniature: fn(Option<Kind>, usize, usize) -> &'static [&'static str],
+    pub(crate) street: &'static [Figure],
+}
+
+include!(concat!(env!("OUT_DIR"), "/uis.rs"));
+
 /// The stone colours notrium draws its screens in, in the order a theme's
 /// `PALETTE` gives them: shadow, nave, apse, mortar, granite, ivory, tawny,
 /// gold, slate, sea, sand, rust and rubric.
@@ -48,18 +113,51 @@ pub(crate) const STONE: [Color; 13] = [
     Color::Rgb(192, 124, 104),
 ];
 
-/// The themes here that notrium comes with: it builds these files in when
-/// it is built, and turns away a file in its themes folder named as one of
-/// them.
-const IN_NOTRIUM: [&str; 7] = [
-    "dubrovnik",
-    "edinburgh",
-    "midnight-tokyo",
-    "mont-saint-michel",
-    "mount-fuji",
-    "venice",
-    "yozakura",
-];
+/// A program that takes files from the gallery.
+struct Taker {
+    name: &'static str,
+    /// What it takes from each shelf it takes from.
+    takes: &'static [Takes],
+}
+
+/// How a program takes the files on one shelf.
+struct Takes {
+    shelf: Shelf,
+    /// Where it looks for one it does not come with.
+    folder: &'static str,
+    /// The option that tells it to use one.
+    option: &'static str,
+    /// Those it comes with: it builds these files in when it is built, and
+    /// turns away a file in its folder named as one of them.
+    comes_with: &'static [&'static str],
+}
+
+/// The programs that take files from the gallery.
+const TAKERS: [Taker; 1] = [Taker {
+    name: "notrium",
+    takes: &[
+        Takes {
+            shelf: Shelf::Themes,
+            folder: "~/.config/notrium/themes/",
+            option: "--theme",
+            comes_with: &[
+                "dubrovnik",
+                "edinburgh",
+                "midnight-tokyo",
+                "mont-saint-michel",
+                "mount-fuji",
+                "venice",
+                "yozakura",
+            ],
+        },
+        Takes {
+            shelf: Shelf::Ui,
+            folder: "~/.config/notrium/ui/",
+            option: "--ui",
+            comes_with: &["european", "japanese"],
+        },
+    ],
+}];
 
 /// What a theme file may leave out, as notrium fills it in. Each is used
 /// only while some theme leaves it out.
@@ -87,20 +185,32 @@ pub(crate) mod defaults {
     }
 }
 
-/// One theme in the gallery.
+/// One file in the gallery: a theme or a ui.
 #[derive(Clone, Copy)]
-pub(crate) struct Entry(&'static Theme);
+pub(crate) struct Entry(File);
+
+#[derive(Clone, Copy)]
+enum File {
+    Theme(&'static Theme),
+    Ui(&'static Ui),
+}
 
 impl Entry {
-    /// Every theme, in the order of their names.
-    pub(crate) fn all() -> Vec<Self> {
-        THEMES.iter().map(Self).collect()
+    /// Every one on `shelf`, in the order of their names.
+    pub(crate) fn on(shelf: Shelf) -> Vec<Self> {
+        match shelf {
+            Shelf::Themes => THEMES
+                .iter()
+                .map(|theme| Self(File::Theme(theme)))
+                .collect(),
+            Shelf::Ui => UIS.iter().map(|ui| Self(File::Ui(ui))).collect(),
+        }
     }
 
-    /// The theme with this name, in any case, with hyphens, underscores or
-    /// spaces between its words; or else the only one whose name holds it,
-    /// so that `fuji` will do for mount-fuji.
-    pub(crate) fn find(name: &str) -> Option<Self> {
+    /// The one on `shelf` with this name, in any case, with hyphens,
+    /// underscores or spaces between its words; or else the only one whose
+    /// name holds it, so that `fuji` will do for mount-fuji.
+    pub(crate) fn find(shelf: Shelf, name: &str) -> Option<Self> {
         let name: String = name
             .trim()
             .chars()
@@ -112,28 +222,46 @@ impl Entry {
         if name.is_empty() {
             return None;
         }
-        if let Some(theme) = THEMES.iter().find(|theme| theme.name == name) {
-            return Some(Self(theme));
+        let all = Self::on(shelf);
+        if let Some(&entry) = all.iter().find(|entry| entry.name() == name) {
+            return Some(entry);
         }
-        let mut holding = THEMES.iter().filter(|theme| theme.name.contains(&name));
+        let mut holding = all.into_iter().filter(|entry| entry.name().contains(&name));
         match (holding.next(), holding.next()) {
-            (Some(theme), None) => Some(Self(theme)),
+            (Some(entry), None) => Some(entry),
             _ => None,
         }
     }
 
+    /// The shelf it is on.
+    pub(crate) fn shelf(self) -> Shelf {
+        match self.0 {
+            File::Theme(_) => Shelf::Themes,
+            File::Ui(_) => Shelf::Ui,
+        }
+    }
+
     pub(crate) fn name(self) -> &'static str {
-        self.0.name
+        match self.0 {
+            File::Theme(theme) => theme.name,
+            File::Ui(ui) => ui.name,
+        }
     }
 
     /// Its file, from the top of the repository.
     pub(crate) fn file(self) -> &'static str {
-        self.0.file
+        match self.0 {
+            File::Theme(theme) => theme.file,
+            File::Ui(ui) => ui.file,
+        }
     }
 
     /// What it shows, in full.
     pub(crate) fn about(self) -> &'static str {
-        self.0.about
+        match self.0 {
+            File::Theme(theme) => theme.about,
+            File::Ui(ui) => ui.about,
+        }
     }
 
     /// What it shows, in a few words: its first sentence.
@@ -145,28 +273,73 @@ impl Entry {
     }
 
     pub(crate) fn tags(self) -> &'static [&'static str] {
-        (self.0.tags)()
+        match self.0 {
+            File::Theme(theme) => (theme.tags)(),
+            File::Ui(ui) => ui.tags,
+        }
     }
 
+    /// A theme's mark; a ui has none.
     pub(crate) fn mark(self) -> &'static [&'static str] {
-        (self.0.mark)()
+        match self.0 {
+            File::Theme(theme) => (theme.mark)(),
+            File::Ui(_) => &[],
+        }
     }
 
     /// The colours to draw the gallery in while it stands behind, in the
-    /// order of [`STONE`].
+    /// order of [`STONE`]: a ui's are the stone's.
     pub(crate) fn palette(self) -> &'static [Color] {
-        (self.0.palette)()
+        match self.0 {
+            File::Theme(theme) => (theme.palette)(),
+            File::Ui(_) => &STONE,
+        }
     }
 
-    /// The ui notrium draws its Graph with under this theme: the name of a
-    /// file in `ui/`.
-    pub(crate) fn architecture(self) -> &'static str {
-        (self.0.architecture)()
+    /// The ui a theme names for notrium's Graph, the name of a file in
+    /// `ui/`; none for a ui.
+    pub(crate) fn architecture(self) -> Option<&'static str> {
+        match self.0 {
+            File::Theme(theme) => Some((theme.architecture)()),
+            File::Ui(_) => None,
+        }
     }
 
-    /// Whether notrium comes with it, so that it needs no file there.
-    pub(crate) fn in_notrium(self) -> bool {
-        IN_NOTRIUM.contains(&self.name())
+    /// The ui it is, if it is one.
+    pub(crate) fn ui(self) -> Option<&'static Ui> {
+        match self.0 {
+            File::Theme(_) => None,
+            File::Ui(ui) => Some(ui),
+        }
+    }
+
+    /// Whether it moves with the clock, as a theme does, and so can be held
+    /// still and drawn in faint lines.
+    pub(crate) fn moves(self) -> bool {
+        matches!(self.0, File::Theme(_))
+    }
+
+    /// How each program that takes the files on its shelf uses it: the
+    /// program's name, and what to do.
+    pub(crate) fn uses(self) -> Vec<(&'static str, String)> {
+        let name = self.name();
+        TAKERS
+            .iter()
+            .flat_map(|taker| {
+                taker
+                    .takes
+                    .iter()
+                    .filter(|takes| takes.shelf == self.shelf())
+                    .map(move |takes| {
+                        let how = if takes.comes_with.contains(&name) {
+                            format!("comes with it: {} {} {name}", taker.name, takes.option)
+                        } else {
+                            format!("put the file in {}", takes.folder)
+                        };
+                        (taker.name, how)
+                    })
+            })
+            .collect()
     }
 
     /// The dark ground its faint lines stand on.
@@ -174,29 +347,38 @@ impl Entry {
         self.palette().get(1).copied().unwrap_or(STONE[1])
     }
 
-    /// Draws it in colour, filling the area; its horizon is a third of the
-    /// way down unless it is given.
+    /// Draws it in colour, filling the area; a theme's horizon is a third of
+    /// the way down unless it is given. A ui draws what it draws, laid out
+    /// to be looked at.
     pub(crate) fn panorama(self, area: Rect, buf: &mut Buffer, horizon: Option<u16>, clock: f64) {
         let area = area.intersection(buf.area);
         if area.is_empty() {
             return;
         }
-        let horizon = horizon.unwrap_or(area.height / 3);
-        (self.0.panorama)(area, buf, horizon, clock);
+        match self.0 {
+            File::Theme(theme) => {
+                let horizon = horizon.unwrap_or(area.height / 3);
+                (theme.panorama)(area, buf, horizon, clock);
+            }
+            File::Ui(ui) => preview::draw(ui, area, buf),
+        }
     }
 
-    /// Draws the lines it puts behind the page, on its ground, filling the
-    /// area.
+    /// Draws the lines a theme puts behind the page, on its ground, filling
+    /// the area; a ui, drawn in lines already, as it always is.
     pub(crate) fn lines(self, area: Rect, buf: &mut Buffer, clock: f64) {
         let area = area.intersection(buf.area);
         if area.is_empty() {
             return;
         }
+        let File::Theme(theme) = self.0 else {
+            return self.panorama(area, buf, None, clock);
+        };
         for position in area.positions() {
             buf[position].reset();
         }
         buf.set_style(area, Style::new().bg(self.ground()));
-        (self.0.page)(area, buf, clock);
+        (theme.page)(area, buf, clock);
     }
 
     /// Whether it answers every word of a search: a word is looked for in
@@ -219,7 +401,7 @@ impl Entry {
 
 impl PartialEq for Entry {
     fn eq(&self, other: &Self) -> bool {
-        self.name() == other.name()
+        self.shelf() == other.shelf() && self.name() == other.name()
     }
 }
 
@@ -260,8 +442,12 @@ pub(crate) fn braille(mark: &[&str]) -> String {
 mod tests {
     use super::*;
 
+    fn themes() -> Vec<Entry> {
+        Entry::on(Shelf::Themes)
+    }
+
     fn named(name: &str) -> Entry {
-        Entry::all()
+        themes()
             .into_iter()
             .find(|entry| entry.name() == name)
             .expect("it is in the gallery")
@@ -269,28 +455,100 @@ mod tests {
 
     #[test]
     fn every_name_is_its_own_and_found_again() {
-        let all = Entry::all();
-        assert_eq!(all.len(), THEMES.len());
-        for (i, entry) in all.iter().enumerate() {
-            assert!(
-                all[..i].iter().all(|other| other.name() != entry.name()),
-                "two are named {}",
-                entry.name()
-            );
-            assert_eq!(Entry::find(entry.name()), Some(*entry));
+        for shelf in Shelf::ALL {
+            let all = Entry::on(shelf);
+            assert!(!all.is_empty(), "{shelf:?} is empty");
+            for (i, entry) in all.iter().enumerate() {
+                assert!(
+                    all[..i].iter().all(|other| other.name() != entry.name()),
+                    "two are named {}",
+                    entry.name()
+                );
+                assert_eq!(entry.shelf(), shelf);
+                assert_eq!(Entry::find(shelf, entry.name()), Some(*entry));
+            }
         }
-        assert_eq!(Entry::find("Mount_Fuji"), Some(named("mount-fuji")));
+        assert_eq!(themes().len(), THEMES.len());
+        let find = |name| Entry::find(Shelf::Themes, name);
+        assert_eq!(find("Mount_Fuji"), Some(named("mount-fuji")));
         // A word that only one name holds will do for it.
-        assert_eq!(Entry::find("fuji"), Some(named("mount-fuji")));
-        assert_eq!(Entry::find("Tokyo"), Some(named("midnight-tokyo")));
-        assert_eq!(Entry::find("o"), None);
-        assert_eq!(Entry::find(" "), None);
-        assert_eq!(Entry::find("atlantis"), None);
-        for name in IN_NOTRIUM {
+        assert_eq!(find("fuji"), Some(named("mount-fuji")));
+        assert_eq!(find("Tokyo"), Some(named("midnight-tokyo")));
+        assert_eq!(find("o"), None);
+        assert_eq!(find(" "), None);
+        assert_eq!(find("atlantis"), None);
+        // Each shelf holds only its own.
+        assert_eq!(find("european"), None);
+        let japanese = Entry::find(Shelf::Ui, "jap").expect("a ui is found by a part of its name");
+        assert_eq!(japanese.name(), "japanese");
+        assert_eq!(japanese.file(), "ui/japanese.rs");
+    }
+
+    #[test]
+    fn a_shelf_is_named_by_its_folder() {
+        for shelf in Shelf::ALL {
+            assert_eq!(Shelf::named(shelf.folder()), Some(shelf));
+            assert_eq!(Shelf::named(&format!("{}/", shelf.folder())), Some(shelf));
+        }
+        assert_eq!(Shelf::named(" UI "), Some(Shelf::Ui));
+        assert_eq!(Shelf::named("scenes"), None);
+        assert_eq!(Shelf::Themes.next(), Shelf::Ui);
+        assert_eq!(Shelf::Ui.next(), Shelf::Themes);
+    }
+
+    #[test]
+    fn what_a_program_comes_with_is_here_and_how_to_use_each_is_said() {
+        for taker in &TAKERS {
+            for takes in taker.takes {
+                let here = Entry::on(takes.shelf);
+                for name in takes.comes_with {
+                    assert!(
+                        here.iter().any(|entry| entry.name() == *name),
+                        "{} comes with {name}, which is not in {}/",
+                        taker.name,
+                        takes.shelf.folder()
+                    );
+                }
+            }
+        }
+        let uses = |entry: Entry| entry.uses();
+        assert_eq!(
+            uses(named("yozakura")),
+            [(
+                "notrium",
+                "comes with it: notrium --theme yozakura".to_owned()
+            )]
+        );
+        assert_eq!(
+            uses(named("moonlit-bay")),
+            [(
+                "notrium",
+                "put the file in ~/.config/notrium/themes/".to_owned()
+            )]
+        );
+        let european = Entry::find(Shelf::Ui, "european").expect("it is here");
+        assert_eq!(
+            uses(european),
+            [("notrium", "comes with it: notrium --ui european".to_owned())]
+        );
+    }
+
+    #[test]
+    fn every_ui_says_what_it_draws_and_names_its_kinds_and_parts() {
+        for entry in Entry::on(Shelf::Ui) {
+            let name = entry.name();
+            let ui = entry.ui().expect("it is a ui");
+            assert!(!entry.about().is_empty() && !entry.title().is_empty());
+            assert!(!entry.tags().is_empty(), "{name}: give it tags");
             assert!(
-                all.iter().any(|entry| entry.name() == name),
-                "{name} is not here"
+                ui.kinds
+                    .iter()
+                    .chain(&ui.parts)
+                    .all(|named| !named.is_empty())
             );
+            assert!(!entry.moves() && entry.mark().is_empty());
+            assert_eq!(entry.palette(), STONE);
+            assert!(entry.matches(name) && entry.matches(&format!("#{}", entry.tags()[0])));
         }
     }
 
@@ -302,7 +560,7 @@ mod tests {
                     .chars()
                     .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
         };
-        for entry in Entry::all() {
+        for entry in themes() {
             let name = entry.name();
             assert!(!entry.about().is_empty(), "{name}: say what it shows");
             assert!(!entry.title().is_empty());
@@ -326,13 +584,9 @@ mod tests {
                 wide % 2 == 0 && mark.iter().all(|row| row.len() == wide),
                 "{name}: make the mark's rows as wide as each other, and even"
             );
-            let ui = format!(
-                "{}/ui/{}.rs",
-                env!("CARGO_MANIFEST_DIR"),
-                entry.architecture()
-            );
+            let architecture = entry.architecture().unwrap_or_default();
             assert!(
-                std::path::Path::new(&ui).is_file(),
+                Entry::find(Shelf::Ui, architecture).is_some_and(|ui| ui.name() == architecture),
                 "{name}: name a file in ui/ as the architecture"
             );
         }
@@ -340,7 +594,10 @@ mod tests {
 
     #[test]
     fn every_one_fills_its_area_at_any_size() {
-        for entry in Entry::all() {
+        for entry in Entry::on(Shelf::Themes)
+            .into_iter()
+            .chain(Entry::on(Shelf::Ui))
+        {
             for (width, height) in [(1, 1), (3, 2), (23, 5), (24, 6), (80, 24), (161, 47)] {
                 let area = Rect::new(2, 1, width, height);
                 let mut buf = Buffer::empty(Rect::new(0, 0, width + 4, height + 2));
@@ -366,7 +623,7 @@ mod tests {
             entry.panorama(area, &mut buf, None, clock);
             buf
         };
-        for entry in Entry::all() {
+        for entry in themes() {
             let (a, b) = (draw(entry, 30.0), draw(entry, 30.0));
             assert_eq!(a, b, "{entry:?}");
             let later = draw(entry, 30.05);
@@ -384,11 +641,12 @@ mod tests {
 
     #[test]
     fn the_lines_behind_the_page_are_dots_alone() {
-        for entry in Entry::all() {
+        for theme in THEMES {
+            let entry = Entry(File::Theme(theme));
             let area = Rect::new(0, 0, 100, 30);
             let mut buf = Buffer::empty(area);
             buf[(50, 15)].set_symbol("x");
-            (entry.0.page)(area, &mut buf, 3.0);
+            (theme.page)(area, &mut buf, 3.0);
             for cell in buf.content() {
                 let braille = cell
                     .symbol()
@@ -413,7 +671,7 @@ mod tests {
         assert!(yozakura.matches("#cherry night"));
         assert!(!yozakura.matches("#blossom"));
         assert!(!yozakura.matches("night europe"));
-        for entry in Entry::all() {
+        for entry in themes() {
             assert!(entry.matches(entry.name()));
             for tag in entry.tags() {
                 assert!(entry.matches(&format!("#{tag}")));

@@ -1,8 +1,9 @@
-//! Builds the themes in `themes/` into the `yozakura-gallery` app. Each
-//! theme file is copied into the build's own folder with a few lines after
-//! it that bring in what it leaves out, and `themes.rs` there declares
-//! them and lists them for the gallery. The library alone needs none of
-//! this, and gets an empty list.
+//! Builds the themes in `themes/` and the uis in `ui/` into the
+//! `yozakura-gallery` app. Each theme file is copied into the build's own
+//! folder with a few lines after it that bring in what it leaves out, and
+//! `themes.rs` there declares them and lists them for the gallery; a ui
+//! file leaves nothing out, so `uis.rs` declares each where it is. The
+//! library alone needs none of this, and gets empty lists.
 //!
 //! Whatever the features, it also tells the build scripts of the programs
 //! built with this crate where `themes/` and `ui/` are, as
@@ -60,21 +61,29 @@ pub(crate) mod __gallery {
 
 fn main() {
     println!("cargo::rerun-if-changed=themes");
+    println!("cargo::rerun-if-changed=ui");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets it"));
     println!("cargo::metadata=themes={}", root.join("themes").display());
     println!("cargo::metadata=ui={}", root.join("ui").display());
-    let listed = if env::var_os("CARGO_FEATURE_CLI").is_some() {
-        themes(&root.join("themes"), &out.join("themes"))
+    let (themes, uis) = if env::var_os("CARGO_FEATURE_CLI").is_some() {
+        (
+            self::themes(&root.join("themes"), &out.join("themes")),
+            self::uis(&root.join("ui")),
+        )
     } else {
-        "pub(crate) const THEMES: &[Theme] = &[];\n".to_owned()
+        (
+            "pub(crate) const THEMES: &[Theme] = &[];\n".to_owned(),
+            "pub(crate) const UIS: &[Ui] = &[];\n".to_owned(),
+        )
     };
-    fs::write(out.join("themes.rs"), listed).expect("themes.rs is written");
+    fs::write(out.join("themes.rs"), themes).expect("themes.rs is written");
+    fs::write(out.join("uis.rs"), uis).expect("uis.rs is written");
 }
 
-/// Copies every theme in `folder` into `copies`, and gives the code that
-/// declares and lists them.
-fn themes(folder: &Path, copies: &Path) -> String {
+/// The Rust files in `folder`, by name, each with its name: the file's,
+/// without `.rs`, which must be in lower-case letters, digits and hyphens.
+fn files(folder: &Path) -> Vec<(String, PathBuf)> {
     let mut files: Vec<PathBuf> = fs::read_dir(folder)
         .map(|entries| {
             entries
@@ -85,20 +94,61 @@ fn themes(folder: &Path, copies: &Path) -> String {
         .unwrap_or_default();
     files.retain(|path| path.extension().is_some_and(|extension| extension == "rs"));
     files.sort();
+    let shelf = folder
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    files
+        .into_iter()
+        .map(|path| {
+            let name = path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or_default()
+                .to_owned();
+            let fit = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+            assert!(
+                !name.is_empty() && name.chars().all(fit),
+                "{shelf}/{name}.rs: name it in lower-case letters, digits and hyphens"
+            );
+            (name, path)
+        })
+        .collect()
+}
+
+/// Declares every ui in `folder` where it is, and gives the code that
+/// lists them.
+fn uis(folder: &Path) -> String {
+    let mut declared = String::from("// Written by build.rs from the files in ui/.\n\n");
+    let mut listed = String::from("pub(crate) const UIS: &[Ui] = &[\n");
+    for (name, path) in files(folder) {
+        let text = fs::read_to_string(&path).expect("a ui file can be read");
+        let about = about(&text);
+        assert!(
+            !about.is_empty(),
+            "ui/{name}.rs: begin it with `//!` lines that say what it draws"
+        );
+        let module = format!("ui_{}", name.replace('-', "_"));
+        declared.push_str(&format!(
+            "#[allow(dead_code)]\n#[path = {:?}]\nmod {module};\n",
+            path.display().to_string()
+        ));
+        listed.push_str(&format!(
+            "    Ui {{\n        name: {name:?},\n        file: {file:?},\n        about: {about:?},\n        tags: &{module}::TAGS,\n        kinds: {module}::KINDS,\n        parts: {module}::PARTS,\n        frame: {module}::frame,\n        piece: {module}::piece,\n        alone: {module}::alone,\n        miniature: {module}::miniature,\n        street: {module}::STREET,\n    }},\n",
+            file = format!("ui/{name}.rs"),
+        ));
+    }
+    listed.push_str("];\n");
+    format!("{declared}\n{listed}")
+}
+
+/// Copies every theme in `folder` into `copies`, and gives the code that
+/// declares and lists them.
+fn themes(folder: &Path, copies: &Path) -> String {
     fs::create_dir_all(copies).expect("the copies' folder is made");
     let mut declared = String::from("// Written by build.rs from the files in themes/.\n\n");
     let mut listed = String::from("pub(crate) const THEMES: &[Theme] = &[\n");
-    for path in files {
-        let name = path
-            .file_stem()
-            .and_then(|stem| stem.to_str())
-            .unwrap_or_default()
-            .to_owned();
-        let fit = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
-        assert!(
-            !name.is_empty() && name.chars().all(fit),
-            "themes/{name}.rs: name a theme in lower-case letters, digits and hyphens"
-        );
+    for (name, path) in files(folder) {
         let text = fs::read_to_string(&path).expect("a theme file can be read");
         let about = about(&text);
         assert!(
@@ -121,8 +171,8 @@ fn themes(folder: &Path, copies: &Path) -> String {
     format!("{declared}\n{listed}")
 }
 
-/// What a theme file says it shows: the first paragraph of its `//!`
-/// lines, as one line.
+/// What a theme or a ui file says it shows: the first paragraph of its
+/// `//!` lines, as one line.
 fn about(text: &str) -> String {
     let mut words = Vec::new();
     for line in text.lines() {

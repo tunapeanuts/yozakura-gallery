@@ -75,11 +75,19 @@ A point is `(x, y)`: `x` dots across from the building's left edge and `y` dots 
 
 ## Checking it
 
+```sh
+cargo run -- --in ui harbour   # full screen: each kind close up, the notes alone, and the town plan
+cargo run -- --in ui           # in the gallery, among the uis; Tab turns to the themes
+```
+
+The app builds in every file in `ui/`, and draws a ui in the stone colours notrium draws its Graph in before a theme recolours it.
 Add the file to `UIS` in [`tests/ui.rs`](../tests/ui.rs) with a `#[path]` module, as the two there are, and run `cargo test --test ui`.
 It checks that the file says what it draws, has tags, names every kind and part, and draws each building, note alone, miniature and figure within the room above.
 Before a pull request, also run `cargo fmt` and `cargo clippy --all-targets`.
 
 ## Using it in notrium
 
-notrium comes with the two uis here, and draws its Graph with the one the theme names in its `ARCHITECTURE`.
-Choosing a ui on the Graph screen and loading a ui file of your own, as notrium does a theme, are on their way ([#15](https://github.com/tunapeanuts/yozakura-gallery/issues/15)).
+notrium comes with the two uis here, and draws its Graph with the one the theme names in its `ARCHITECTURE`; `u` on the Graph, or `notrium --ui NAME`, chooses another.
+To use a ui of your own, put its file in `~/.config/notrium/ui/`.
+notrium builds it the first time, which can take a minute, and `u` then comes to it after European and Japanese; a theme of your own can name it in its `ARCHITECTURE` as well.
+If the file does not build, the status line says so, and if the ui panics while it draws, the status line says where and the town is drawn European.
