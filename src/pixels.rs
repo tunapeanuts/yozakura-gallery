@@ -21,7 +21,7 @@ use crate::color::mix;
 ///
 /// ```
 /// use ratatui::{buffer::Buffer, layout::Rect, widgets::Widget};
-/// use yozakura_terminal::{Pixels, color::{mix, rgb}};
+/// use yozakura_gallery::{Pixels, color::{mix, rgb}};
 ///
 /// let area = Rect::new(0, 0, 40, 12);
 /// let rows = 2 * area.height;

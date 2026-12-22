@@ -11,7 +11,7 @@ use ratatui::style::Color;
 /// An RGB colour, short enough to keep a palette of constants readable.
 ///
 /// ```
-/// use yozakura_terminal::color::rgb;
+/// use yozakura_gallery::color::rgb;
 ///
 /// const DUSK: ratatui::style::Color = rgb(40, 34, 70);
 /// ```
@@ -94,7 +94,7 @@ fn indexed(index: u8) -> (u8, u8, u8) {
 /// as xterm shows them by default.
 ///
 /// ```
-/// use yozakura_terminal::color::{mix, rgb};
+/// use yozakura_gallery::color::{mix, rgb};
 ///
 /// let (night, lamp) = (rgb(20, 18, 40), rgb(250, 200, 120));
 /// assert_eq!(mix(night, lamp, 0.0), night);
@@ -122,7 +122,7 @@ pub fn mix(a: Color, b: Color, t: f32) -> Color {
 /// not RGB, and pairs that are not RGB on both sides, are left as they are.
 ///
 /// ```
-/// use yozakura_terminal::color::{recolor, rgb};
+/// use yozakura_gallery::color::{recolor, rgb};
 ///
 /// // Grey stone, moved to the violets of cherry blossom at night.
 /// let palette = [
