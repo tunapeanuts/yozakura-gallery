@@ -15,8 +15,7 @@
 - **テーマ**：[`themes/`](themes/) に 1 つずつ置いた Rust ファイルです。夕暮れのモン・サン＝ミシェルから東京の夜桜まで、端末いっぱいに景色を描きます。どれも [notrium](https://github.com/tunapeanuts/notrium) のテーマとして使えます。
 - **アプリ** `yozakura-gallery`：テーマを、名前、描いたもの、タグで探し、全画面で眺められます。一覧の背景には、そのうちの 1 つがランダムに映ります。
 - **道具**：テーマを描くための [ratatui](https://ratatui.rs) のウィジェットと、[テーマの作り方](docs/making-themes.ja.md) の手引きです。
-
-notrium の Graph のデザインも、今後 [`ui/`](ui/) に集めていきます。
+- **ui**：[`ui/`](ui/) に置いた 1 つずつの Rust ファイルです。notrium の Graph（Vault を町として見せる画面）の見た目を、石造りのゴシックの建物から大きな屋根の城まで描きます。ここにある 2 つはどちらも notrium に入っていて、ほかの ui の描き方は [ui の作り方](docs/making-ui.ja.md) の手引きにあります。
 
 ## アプリ
 

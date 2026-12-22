@@ -158,7 +158,8 @@ impl Entry {
         (self.0.palette)()
     }
 
-    /// The buildings notrium's Graph raises with it.
+    /// The ui notrium draws its Graph with under this theme: the name of a
+    /// file in `ui/`.
     pub(crate) fn architecture(self) -> &'static str {
         (self.0.architecture)()
     }
@@ -325,9 +326,14 @@ mod tests {
                 wide % 2 == 0 && mark.iter().all(|row| row.len() == wide),
                 "{name}: make the mark's rows as wide as each other, and even"
             );
+            let ui = format!(
+                "{}/ui/{}.rs",
+                env!("CARGO_MANIFEST_DIR"),
+                entry.architecture()
+            );
             assert!(
-                ["european", "japanese"].contains(&entry.architecture()),
-                "{name}: the architecture is \"european\" or \"japanese\""
+                std::path::Path::new(&ui).is_file(),
+                "{name}: name a file in ui/ as the architecture"
             );
         }
     }

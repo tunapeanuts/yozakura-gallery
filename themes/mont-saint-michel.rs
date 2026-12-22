@@ -61,8 +61,8 @@ pub const PALETTE: [Color; 13] = [
     SHADOW, NAVE, APSE, MORTAR, GRANITE, IVORY, TAWNY, GOLD, SLATE, SEA, SAND, RUST, RUBRIC,
 ];
 
-/// The buildings notrium's Graph raises from the notes: `"european"` or
-/// `"japanese"`.
+/// The ui notrium draws its Graph with: the name of a file in `ui/`, such
+/// as `"european"` or `"japanese"`.
 pub const ARCHITECTURE: &str = "european";
 
 // The stone colours, which the bay is drawn in.

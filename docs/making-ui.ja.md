@@ -1,0 +1,99 @@
+# ui の作り方
+
+[English](making-ui.md)
+
+ui は [`ui/`](../ui/) に置く 1 つの Rust ファイルである。
+中身は、[notrium](https://github.com/tunapeanuts/notrium) の Graph（Vault を町として見せる画面）の見た目で、このクレートの `town` モジュールの道具で描く。
+書き始めるときは、notrium に入っている 2 つ、[`ui/european.rs`](../ui/european.rs) と [`ui/japanese.rs`](../ui/japanese.rs) を手本にするとよい。
+
+## ui が描くもの
+
+Graph では、強くリンクし合うノートが集まって 1 つの建物になり、各ノートはリンクの数に応じて建物の一部分になる。
+リンクのないノートは、建物から離れて単独で立つ。
+どのノートでどの建物ができるか、それがどの種類の建物か、各ノートが建物のどこに立つか、町の地図の上で何がどこに立つか、何色で描くかは notrium が決める。
+ui はそれを、渡された色で次のように描く。
+
+- 種類ごとの建物の正面：壁、階、屋根や塔からなる骨組みと、各階の各区画に立つ部分
+- 単独のノートの列
+- 町の地図の上に置く、各建物のミニチュア
+- 地図の通りに立つ人や物（単独のノートの居場所）
+
+さらに、凡例に出すために、建物の種類と部分に名前を付ける。
+
+| 種類 | ノートのつながり方 | `european.rs` | `japanese.rs` |
+| --- | --- | --- | --- |
+| `Kind::Hub` | 1 つの中心の周りに集まる | Baroque | Hall |
+| `Kind::Chain` | 鎖状につながる | Gothic | Castle |
+| `Kind::Other` | その中間か、ノートが少ない | Romanesque | House |
+
+| 部分 | ノート | `european.rs` | `japanese.rs` |
+| --- | --- | --- | --- |
+| `Part::Main` | 建物の中でいちばんリンクが多い | Portal | Gate |
+| `Part::Many` | リンクが 3 本以上 | Great window | Lattice window |
+| `Part::Two` | リンクが 2 本 | Window | Window |
+| `Part::One` | リンクが 1 本（道の行き止まり） | Statue | Lantern |
+| `Part::Alone` | リンクがない | Column | Pillar |
+
+## 書く項目
+
+`ui/harbour.rs` として保存すれば、ui `harbour` になる。
+ui の名前はファイル名から `.rs` を除いたもので、英小文字、数字、ハイフンで書く。
+`Cargo.toml` も `main` もいらないが、次の項目はすべて必要で、どれも `pub` にする。
+
+| 項目 | 役割 |
+| --- | --- |
+| `//!` の行 | 何を描いたか。最初の文が題になる |
+| `const TAGS: [&str; N]` | ギャラリーで探すための言葉 |
+| `const KINDS: [&str; 3]` | 建物の種類の名前。上の表の順に並べる |
+| `const PARTS: [&str; 5]` | 部分の名前。上の表の順に並べる |
+| `fn frame(pen: &mut Pen, kind: Kind, heights: &[usize], ink: &Ink)` | 建物の壁、階、屋根や塔。`heights` は区画ごとの階数で、左から並ぶ |
+| `fn piece(pen: &mut Pen, kind: Kind, (bay, storey): (usize, usize), piece: Option<&Piece>, ink: &Ink)` | ある階のある区画に立つもの。ノートがない区画では `None` |
+| `fn alone(pen: &mut Pen, index: usize, seed: usize, color: Color)` | 列の `index` 番目に立つ単独のノート。`seed` は同じノートならいつも同じ値 |
+| `fn miniature(kind: Option<Kind>, notes: usize, tier: usize) -> &'static [&'static str]` | ノート `notes` 個の建物を、町の地図の上に大きさ `tier` で描いたもの。種類が `None` なら単独のノートで、notrium がそこに入っていくときに大きくなっていく絵 |
+| `const STREET: &[(&[&str], &[&str])]` | 通りに立つ人や物 |
+
+`Pen`、`Kind`、`Part`、`Ink`、`Piece` は `yozakura_gallery::town` から、`Color` は `ratatui::style` から使う。
+
+## 建物を描く
+
+ペンは点字の点で描く。
+1 つのセルに、横 2 個、縦 4 個の点が入る。
+`dot`、`line`、`path` で点を打ち、`shade` で長方形の下のセルを暗くする。
+位置は `(x, y)` で表す。
+`x` は建物の左端から右へ、`y` は建物の立つ地面から上へ数えた点の数で、最も近い点に丸める。
+
+- 1 区画の幅と 1 階の高さは、どちらも `BAY`（16）点である。
+  区画 `b`、階 `s` は、`x` が `16 * b` から `16 * (b + 1)`、`y` が `16 * s` から `16 * (s + 1)` の範囲を占める。
+  notrium はまず `frame` を呼び、続けて各階の各区画について `piece` を 1 回ずつ呼ぶ。
+- 屋根や塔は最上階から `CROWN`（16）点まで上に出てよいが、地面より下には何も描かない。
+  軒や蛇腹は建物の左右に少しはみ出してもよい。
+  画面に収まる建物なら、notrium は左右に 2 セルずつ空けておく。
+- 単独のノート 1 つの幅は `COLUMN`（10）点で、`10 * index` から始まる。
+  高さは 1 階分と屋根や塔の分まで使える。
+- 色は渡されたものを使う。
+  骨組みとノートのない区画には `ink.frame` と `ink.faint`、部分には `piece.color`、開口部の暗がりには `piece.depth` で `shade` する。
+  notrium は選んだノートを金色にし、それとリンクするノートを明るくし、テーマのパレットで全体の色を置き換える。
+  そのため、ui が自分で色を選ぶ必要はない。
+
+## 町の地図を描く
+
+- ミニチュアは、点字の点を上の行から並べた文字列で、点のあるところを `#`、ないところを `.` で書く。
+  どの行も同じ幅にし、いちばん下の行で地面に立たせる。
+  大きさは `town::miniature_room(notes, tier)` 以下にする。
+  つまり、tier 0 で 8 × 8 点、1 で 12 × 12 点、2 で 18 × 16 点、3 で 26 × 16 点まで、ノートが 1 つの建物は 6 × 8 点までである。
+  notrium は、建物のノートの数に見合った tier を選び、町を小さく描くときはそれより小さい tier にする。
+- `STREET` の人や物は、それぞれ 2 つの大きさで書く。
+  横 4 点、縦 8 点のものと、町を小さく描くときのための 1 セル分（横 2 点、縦 4 点）のものである。
+  notrium は単独のノートごとに 1 つを選び、同じノートにはいつも同じものを選ぶ。
+- 地図の色は notrium が付ける。
+
+## 確かめる
+
+[`tests/ui.rs`](../tests/ui.rs) の `UIS` に、今ある 2 つと同じように `#[path]` のモジュールとして加えて、`cargo test --test ui` を実行する。
+このテストは、何を描いたかが書いてあること、タグがあること、建物の種類と部分にすべて名前があること、建物、単独のノート、ミニチュア、人や物がどれも上に挙げた範囲に収まることを確かめる。
+プルリクエストの前には、`cargo fmt` と `cargo clippy --all-targets` も通しておく。
+
+## notrium で使う
+
+notrium にはここにある 2 つの ui が入っていて、テーマが `ARCHITECTURE` で指定した ui で Graph を描く。
+Graph の画面で ui を選ぶことと、テーマと同じように自分の ui ファイルを読み込むことは、これから入る（[#15](https://github.com/tunapeanuts/yozakura-gallery/issues/15)）。
