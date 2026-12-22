@@ -8,7 +8,7 @@
 
 A gallery of scenes and themes that move in the terminal.
 
-![The yozakura-gallery app: Tokyo Tower and the lights of the city at midnight fill the top of the terminal, and below them a panel lists the scenes and the theme moonlit-bay, with a picture of the bay under the moon, what it shows, its tags and how to use it in notrium](docs/images/gallery.png)
+![The yozakura-gallery app in a terminal: yozakura-gallery is typed at the prompt, and the gallery opens over Tokyo Tower and the lights of the city at midnight. The choice moves up the list through Dubrovnik to Venice, a search for night leaves three, and the theme moonlit-bay is shown full screen, a bay under the moon; the left arrow brings cherry blossom at night in Tokyo. q goes back to the gallery, b puts the blossom behind it, and q brings the prompt back](docs/images/gallery.gif)
 
 Everything here is drawn from geometry alone, with no images or assets:
 
