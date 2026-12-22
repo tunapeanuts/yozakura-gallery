@@ -95,6 +95,18 @@ Lines a little lighter than that colour stay faint behind the text; `color::mix(
 Give three to six tags: the time of day, the season, what is in it and where it is, such as `night`, `spring`, `cherry-blossom` or `japan`.
 Write them in lower case, with hyphens between words, and reuse the tags the other themes have, so that a search for `#night` finds them together.
 
+## What a theme may use
+
+notrium builds a theme with Ratatui and this crate alone, and draws it in a terminal, so a theme keeps to what draws:
+
+- From Ratatui, the modules `buffer`, `layout`, `style`, `symbols`, `text` and `widgets`; all of this crate; and from `std`, the modules that only compute, such as `f64::consts`, `cell`, `rc`, `ops`, `iter`, `cmp` and `collections`.
+  A path begins with one of these crates, a type, `self` or `super`, so bring in a function or a constant by its own name.
+- The macros `vec!`, `matches!`, `format!`, `write!`, `thread_local!`, and `assert!`, `panic!` and their kin.
+- The attributes for documents, lints and tests, `#[derive]` of the standard traits, and `#[inline]`.
+- Nothing beyond its own file: no `mod` that brings in another, no `unsafe` or `extern`, and no characters that do not show, such as control characters.
+
+`build.rs` checks every file in `themes/` and `ui/` before the gallery is built, and names the line of anything else.
+
 ## Watching it
 
 ```sh

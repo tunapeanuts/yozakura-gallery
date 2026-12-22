@@ -810,6 +810,7 @@ name = "yozakura-gallery"
 version = "0.1.0"
 dependencies = [
  "crossterm",
+ "proc-macro2",
  "ratatui",
  "time",
 ]
