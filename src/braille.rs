@@ -10,9 +10,9 @@ const BITS: [[u8; 4]; 2] = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]];
 ///
 /// The dots are finer than [`Pixels`](crate::Pixels), and only the cells
 /// with dots in them are drawn, each in the colour of the last dot lit in
-/// it, so text and other drawings show through around the lines. The
-/// sketches are drawn this way, faint behind a list. The font needs the
-/// Braille patterns.
+/// it, so text and other drawings show through around the lines. The lines
+/// the themes put behind the page are drawn this way, faint behind the
+/// text. The font needs the Braille patterns.
 ///
 /// Dots are counted from the top left: `x` across, `y` down. A drawing
 /// `width` cells across and `height` down holds `2 * width` dots across and

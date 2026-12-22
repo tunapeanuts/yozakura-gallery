@@ -6,15 +6,14 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](https://www.rust-lang.org)
 
-A gallery of scenes and themes that move in the terminal.
+A gallery of themes that move in the terminal.
 
-![The yozakura-gallery app in a terminal: yozakura-gallery is typed at the prompt, and the gallery opens over Tokyo Tower and the lights of the city at midnight. The choice moves up the list through Dubrovnik to Venice, a search for night leaves three, and the theme moonlit-bay is shown full screen, a bay under the moon; the left arrow brings cherry blossom at night in Tokyo. q goes back to the gallery, b puts the blossom behind it, and q brings the prompt back](docs/images/gallery.gif)
+![The yozakura-gallery app in a terminal: yozakura-gallery is typed at the prompt, and the gallery opens over Tokyo Tower and the lights of the city at midnight. The choice moves up the list through Edinburgh to Dubrovnik, a search for night leaves three, and moonlit-bay is shown full screen, a bay under the moon; the right arrow brings cherry blossom at night in Tokyo. q goes back to the gallery, b puts the blossom behind it, and q brings the prompt back](docs/images/gallery.gif)
 
 Everything here is drawn from geometry alone, with no images or assets:
 
-- **Themes**, in [`themes/`](themes/): one Rust file each, a scene that fills the terminal, which [notrium](https://github.com/tunapeanuts/notrium) can also take as its theme.
-- **Scenes**: seven built into the library, from Mont-Saint-Michel at dusk to cherry blossom at night in Tokyo.
-- **The app**, `yozakura-gallery`: search the themes and scenes by name, by what they show or by tag, and watch any of them full screen, while one of them, chosen at random, stands behind the list.
+- **Themes**, in [`themes/`](themes/): one Rust file each, a scene that fills the terminal, from Mont-Saint-Michel at dusk to cherry blossom at night in Tokyo. [notrium](https://github.com/tunapeanuts/notrium) can take each of them as its theme.
+- **The app**, `yozakura-gallery`: search the themes by name, by what they show or by tag, and watch any of them full screen, while one of them, chosen at random, stands behind the list.
 - **The tools** they are drawn with, as [ratatui](https://ratatui.rs) widgets, and [a guide to making a theme](docs/making-themes.md).
 
 Designs for the Graph of notrium will gather here as well, in [`ui/`](ui/).
@@ -63,22 +62,7 @@ The app needs a terminal that shows 24-bit colour, and the faint lines a font wi
 
 ## Themes
 
-<p align="center"><img src="docs/images/moonlit-bay.png" alt="A bay under the moon, with a village lit on the headland and the moon's path on the water"></p>
-
-| Theme | |
-| --- | --- |
-| [`moonlit-bay`](themes/moonlit-bay.rs) | a bay under the moon, with a village on the headland |
-
-To use a theme in notrium, put its file in `~/.config/notrium/themes/` and start notrium.
-notrium builds it the first time, which can take a minute, and `t` or `Ctrl+T` then comes to it after notrium's own themes.
-
-A theme of your own is one Rust file with a function that gives the colour of each pixel.
-[Making a theme](docs/making-themes.md) gives the basic form, the tips for drawing it well, and how to watch it in the app.
-To add it to the gallery, open a pull request that adds it to `themes/`.
-
-## The scenes
-
-Seven scenes are built into the library, and show what its tools can do.
+<p align="center"><img src="docs/images/mount-fuji.png" alt="Mount Fuji under snow beyond cherry trees in bloom, with a five-storied pagoda on the right"><br><code>mount-fuji</code>: Mount Fuji beyond cherry blossom on a spring morning</p>
 
 <table>
   <tr>
@@ -91,19 +75,22 @@ Seven scenes are built into the library, and show what its tools can do.
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="Tokyo Tower lit orange among the lights of the city at midnight, seen from high above"><br><code>midnight-tokyo</code>: Tokyo Tower and the city at midnight</td>
-    <td width="50%" align="center"><img src="docs/images/mount-fuji.png" alt="Mount Fuji under snow beyond cherry trees in bloom, with a five-storied pagoda on the right"><br><code>mount-fuji</code>: Mount Fuji beyond cherry blossom on a spring morning</td>
-  </tr>
-  <tr>
     <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="Cherry trees in bloom at night over a moat, with Tokyo Tower far off"><br><code>yozakura</code>: cherry blossom at night along a moat in Tokyo</td>
-    <td width="50%"></td>
   </tr>
 </table>
 
-A scene of your own can join them: [Adding a scene](docs/techniques.md#adding-a-scene) shows where it goes.
+notrium comes with these seven, so they need no file there: `notrium --theme mount-fuji` starts with one of them.
+[`moonlit-bay`](themes/moonlit-bay.rs), a bay under the moon, is the example in [Draw with the library](#draw-with-the-library) below.
+To use moonlit-bay or another theme notrium does not come with, put its file in `~/.config/notrium/themes/` and start notrium.
+notrium builds it the first time, which can take a minute, and `t` or `Ctrl+T` then comes to it after notrium's own themes.
+
+A theme of your own is one Rust file with a function that gives the colour of each pixel.
+[Making a theme](docs/making-themes.md) gives the basic form, the tips for drawing it well, and how to watch it in the app.
+To add it to the gallery, open a pull request that adds it to `themes/`.
 
 ## Draw with the library
 
-Follow the way the scenes here are drawn, and any view you like, whether mountains, a town or the sea, comes out with the same calm look.
+Follow the way the themes here are drawn, and any view you like, whether mountains, a town or the sea, comes out with the same calm look.
 There are three rules:
 
 1. **Ask each pixel what stands there, nearest first.**
@@ -169,38 +156,52 @@ Each terminal cell shows two of these pixels, one above the other, so the termin
 | `noise` | `hash`, `noise` and `noise2`: numbers that look random but are the same each time, so that nothing flickers |
 | `shape` | `smoothstep` for soft edges, and `profile` for ridges and roofs |
 
-[How the scenes are drawn](docs/techniques.md) goes further, from laying out a view that holds at any size to keeping each frame cheap.
+<p align="center"><img src="docs/images/moonlit-bay.png" alt="A bay under the moon, with a village lit on the headland and the moon's path on the water"></p>
 
-### Use the scenes in your app
+A fuller example is [`themes/moonlit-bay.rs`](themes/moonlit-bay.rs), a bay under the moon drawn with these tools alone.
+[How the themes are drawn](docs/techniques.md) goes further, from laying out a view that holds at any size to keeping each frame cheap.
 
-A `Panorama` fills its area with a scene; run its clock on with the time and the scene moves.
-The same clock always draws the same picture; the clock on Edinburgh's tower reads it as the time of day, in seconds since midnight.
+### Use a theme in your app
+
+A theme file is a module like any other: copy it into your app, take it in with `#[path]`, and draw its `panorama` with the time.
+It needs only `ratatui` and this crate.
 
 ```rust
 use ratatui::Frame;
-use yozakura_gallery::{Panorama, Scene};
+
+#[allow(dead_code)] // what only notrium and the gallery read
+#[path = "themes/edinburgh.rs"]
+mod edinburgh;
 
 fn draw(frame: &mut Frame, seconds: f64) {
-    let view = Panorama::new(Scene::Edinburgh).clock(seconds);
-    frame.render_widget(view, frame.area());
+    let area = frame.area();
+    let horizon = area.height / 3;
+    // Pixels, two to a cell: twice as many rows, and the horizon twice as far down.
+    let view = edinburgh::panorama(area.width, 2 * area.height, 2 * horizon, seconds);
+    frame.render_widget(view, area);
 }
 ```
 
-Each scene is composed around a horizon, by default a third of the way down.
-What is worth seeing stands above about `horizon × 17 / 11` rows down, and below that lie water, roofs or ground that a list or a dialog can cover.
-Set it with `.horizon(rows)` to fit your layout; [`examples/behind-a-list.rs`](examples/behind-a-list.rs) puts a list over the foreground this way (`cargo run --example behind-a-list`).
+The same clock always draws the same picture; the clock on Edinburgh's tower reads it as the time of day, in seconds since midnight.
 
-A `Sketch` draws a few of the same landmarks in faint Braille lines, meant to stand behind text on the scene's dark ground, `Scene::ground()`.
+Each theme is composed around its horizon.
+What is worth seeing stands above about `horizon × 17 / 11` rows down, and below that lie water, roofs or ground that a list or a dialog can cover.
+[`examples/behind-a-list.rs`](examples/behind-a-list.rs) puts a list over the foreground this way (`cargo run --example behind-a-list`).
+
+A theme's `page` draws a few of the same landmarks in faint Braille lines, meant to stand behind text on its dark ground, `PALETTE[1]`.
 It draws only its dots and leaves every other cell as it is.
 
 ```rust
 use ratatui::{Frame, style::Style};
-use yozakura_gallery::{Scene, Sketch};
+
+#[allow(dead_code)]
+#[path = "themes/venice.rs"]
+mod venice;
 
 fn draw(frame: &mut Frame, seconds: f64) {
     let area = frame.area();
-    frame.buffer_mut().set_style(area, Style::new().bg(Scene::Venice.ground()));
-    frame.render_widget(Sketch::new(Scene::Venice).clock(seconds), area);
+    frame.buffer_mut().set_style(area, Style::new().bg(venice::PALETTE[1]));
+    frame.render_widget(venice::page(area.width, area.height, seconds), area);
     // ... then the text over it
 }
 ```
@@ -208,9 +209,9 @@ fn draw(frame: &mut Frame, seconds: f64) {
 What holds still in a panorama is worked out once for each size and kept, so after the first frame each costs a millisecond or two.
 Redraw about every 45 ms to keep the motion smooth.
 
-## Where the scenes come from
+## Where the themes come from
 
-The scenes were first drawn as the backgrounds of [notrium](https://github.com/tunapeanuts/notrium), a Markdown editor for the terminal, and the tools here were taken out of them.
+The themes of places were first drawn as the backgrounds of [notrium](https://github.com/tunapeanuts/notrium), a Markdown editor for the terminal, and the tools here were taken out of them.
 
 ## License
 

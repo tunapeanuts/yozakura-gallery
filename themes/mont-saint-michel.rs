@@ -1,14 +1,24 @@
-//! Mont-Saint-Michel across its bay at dusk. The panorama has the whole bay,
-//! seen from the causeway, its still water holding the Mount's reflection in
-//! colour alone; the bay is seen from a little above, so the sea runs all the
-//! way up behind the Mount. The sketch has the Mount far off in the upper
-//! left, and a rowing boat in the lower right stirring the water around it.
-//! Everything in the sketch is faint: text written over it is always the
+//! Mont-Saint-Michel across its bay at dusk. It is seen from the causeway,
+//! the still water holding its reflection.
+//!
+//! See it with `yozakura-gallery mont-saint-michel`. notrium comes with it
+//! as one of its own themes.
+//!
+//! In the panorama the reflection is in colour alone, and the bay is seen
+//! from a little above, so the sea runs all the way up behind the Mount.
+//! The lines behind the page have the Mount far off in the upper left, and
+//! a rowing boat in the lower right stirring the water around it.
+//! Everything in them is faint: text written over them is always the
 //! brightest thing in view, and the scene shows only where the text leaves
 //! room.
 //!
-//! Nothing here blinks. The Mount stands still; around the boat a few ripples
-//! swell slowly out of the dark and sink back into it.
+//! Nothing here blinks. The Mount stands still; around the boat a few
+//! ripples swell slowly out of the dark and sink back into it.
+//!
+//! Unlike the other themes here, its panorama and its lines are widgets of
+//! their own rather than `Pixels` and `Braille`: the Mount and its
+//! reflection are Braille dots over the colours of the bay, drawn with
+//! ratatui's canvas.
 
 use std::{
     cell::RefCell,
@@ -26,9 +36,49 @@ use ratatui::{
         canvas::{Canvas, Context, Line as Stroke, Points},
     },
 };
+use yozakura_gallery::{
+    Pixels,
+    color::{mix, rgb},
+    shape::smoothstep,
+};
 
-use super::stone::{GOLD, GRANITE, IVORY, NAVE, RUBRIC, SAND, SEA, SHADOW, SLATE, TAWNY};
-use crate::{Pixels, color::mix, shape::smoothstep};
+/// What the gallery finds it by.
+pub const TAGS: [&str; 5] = ["europe", "france", "dusk", "sea", "island"];
+
+/// The mark beside the name in notrium's header: four rows of Braille dots,
+/// `#` for a dot, two dots to a character.
+pub const MARK: [&str; 4] = [
+    "........#...",
+    ".......###..",
+    "....#######.",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes, in
+/// the order shadow, nave, apse, mortar, granite, ivory, tawny, gold,
+/// slate, sea, sand, rust and rubric: here each stays as it is.
+pub const PALETTE: [Color; 13] = [
+    SHADOW, NAVE, APSE, MORTAR, GRANITE, IVORY, TAWNY, GOLD, SLATE, SEA, SAND, RUST, RUBRIC,
+];
+
+/// The buildings notrium's Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "european";
+
+// The stone colours, which the bay is drawn in.
+const SHADOW: Color = rgb(18, 17, 16);
+const NAVE: Color = rgb(26, 25, 23);
+const APSE: Color = rgb(40, 38, 35);
+const MORTAR: Color = rgb(72, 69, 65);
+const GRANITE: Color = rgb(146, 141, 133);
+const IVORY: Color = rgb(214, 207, 195);
+const TAWNY: Color = rgb(178, 165, 146);
+const GOLD: Color = rgb(198, 162, 108);
+const SLATE: Color = rgb(124, 136, 150);
+const SEA: Color = rgb(124, 146, 136);
+const SAND: Color = rgb(172, 158, 134);
+const RUST: Color = rgb(168, 98, 86);
+const RUBRIC: Color = rgb(192, 124, 104);
 
 /// The Mount is this many times wider than it is tall, spire included. Its
 /// shapes below are given in units of its height: across 0..=WIDE, up 0..=1.
@@ -126,9 +176,93 @@ impl Palette {
     }
 }
 
-/// Paints the bay over `area`. `clock` is the ambient clock in seconds; with
-/// motion off it stays at zero and the scene is still.
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
+/// The whole bay, `width` pixels across and `rows` down, two to a cell, its
+/// horizon `horizon` pixels down, at `seconds` on the clock.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Bay {
+    Bay {
+        width,
+        height: rows / 2,
+        horizon: horizon / 2,
+        seconds,
+    }
+}
+
+/// The bay as a widget, drawn over the area it is given.
+pub struct Bay {
+    width: u16,
+    height: u16,
+    horizon: u16,
+    seconds: f64,
+}
+
+impl Widget for Bay {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let area = Rect {
+            width: area.width.min(self.width),
+            height: area.height.min(self.height),
+            ..area
+        }
+        .intersection(buf.area);
+        if !area.is_empty() {
+            draw(buf, area, self.horizon, self.seconds);
+        }
+    }
+}
+
+/// The lines behind the page, `width` cells across and `height` down: the
+/// Mount far off in the upper left, and a rowing boat in the lower right
+/// stirring the water around it.
+pub fn page(width: u16, height: u16, seconds: f64) -> Lines {
+    Lines {
+        width,
+        height,
+        seconds,
+    }
+}
+
+/// The lines behind the page as a widget: only the cells with dots in them
+/// are drawn, and every other cell is left as it is.
+pub struct Lines {
+    width: u16,
+    height: u16,
+    seconds: f64,
+}
+
+impl Widget for Lines {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let area = Rect {
+            width: area.width.min(self.width),
+            height: area.height.min(self.height),
+            ..area
+        }
+        .intersection(buf.area);
+        if area.is_empty() {
+            return;
+        }
+        // Drawn on a layer of its own first, so that only its dots reach
+        // the buffer.
+        let mut layer = Buffer::empty(area);
+        sketch(&mut layer, area, self.seconds);
+        for position in area.positions() {
+            let drawn = &layer[position];
+            let dots = drawn
+                .symbol()
+                .chars()
+                .any(|c| ('\u{2801}'..='\u{28ff}').contains(&c));
+            if !dots {
+                continue;
+            }
+            if let Some(cell) = buf.cell_mut(position) {
+                cell.set_symbol(drawn.symbol()).set_fg(drawn.fg);
+            }
+        }
+    }
+}
+
+/// Paints the lines behind the page over `area`. `clock` is the ambient
+/// clock in seconds; with motion off it stays at zero and the scene is
+/// still.
+fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
     if area.width < 24 || area.height < 6 {
         return;
     }
@@ -160,8 +294,9 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
 /// turned over and dimmed, broken by still lines where the water is
 /// ruffled; and only faint streaks of light drift across, so slowly that no
 /// cell jumps from one colour to another.
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
+fn draw(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
     if area.width < 24 || area.height < 6 {
+        Pixels::new(area.width, 2 * area.height, PALETTE[1]).render(area, buf);
         return;
     }
     let horizon = horizon.min(area.height - 1);
@@ -1210,7 +1345,7 @@ mod tests {
         let draw = |clock| {
             let area = Rect::new(0, 0, width, height);
             let mut buffer = Buffer::empty(area);
-            panorama(&mut buffer, area, horizon, clock);
+            draw(&mut buffer, area, horizon, clock);
             buffer
         };
         let dotted = |symbol: &str| {

@@ -4,7 +4,7 @@
 
 A theme is one Rust file in [`themes/`](../themes/): a scene that fills the terminal, drawn with [Ratatui](https://ratatui.rs) and this crate, and, if you like, the colours, the mark and the buildings that [notrium](https://github.com/tunapeanuts/notrium) takes from it.
 The gallery builds every file there into its app, and notrium loads the same file as it is.
-[`themes/moonlit-bay.rs`](../themes/moonlit-bay.rs) is a whole theme to start from.
+[`themes/moonlit-bay.rs`](../themes/moonlit-bay.rs) is a whole theme to start from, and the other files there, the places notrium comes with, show how far the same form goes.
 
 ## The basic form
 
@@ -42,7 +42,7 @@ fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
 }
 ```
 
-Saved as `themes/lake-at-dawn.rs`, it is the theme `lake-at-dawn`: the file's name without `.rs`, in lower-case letters, digits and hyphens, and not the name of a scene.
+Saved as `themes/lake-at-dawn.rs`, it is the theme `lake-at-dawn`: the file's name without `.rs`, in lower-case letters, digits and hyphens, and not the name of another theme there.
 The file needs no `Cargo.toml` and no `main`, as the gallery and notrium both bring Ratatui and this crate, and its items need not be `pub`.
 
 | Item | What it gives | Left out |
@@ -56,18 +56,19 @@ The file needs no `Cargo.toml` and no `main`, as the gallery and notrium both br
 | `const ARCHITECTURE: &str` | the buildings of notrium's Graph: `"european"` or `"japanese"` | `"european"` |
 
 The gallery shows `page` with `s` and draws its own panel in the theme's `PALETTE` while the theme stands behind it.
+`panorama` and `page` may also give any other Ratatui widget, which is then drawn over the whole area, as in [`themes/mont-saint-michel.rs`](../themes/mont-saint-michel.rs).
 notrium's [Writing a theme](https://github.com/tunapeanuts/notrium/blob/main/docs/themes.md) says where it uses each of them.
 
 ## Drawing it well
 
 ### The three rules
 
-Every scene and theme here is drawn by the same three rules, and anything drawn by them comes out with the same calm look.
+Every theme here is drawn by the same three rules, and anything drawn by them comes out with the same calm look.
 
 1. Ask each pixel what stands there, nearest first, and take the colour of the first one there.
    In the lake, the water comes before the sky.
 2. Move everything with one clock, `seconds`.
-   The same clock always draws the same picture, so that holding the clock holds the scene; things drift and shimmer, but nothing blinks.
+   The same clock always draws the same picture, so that holding the clock holds the picture; things drift and shimmer, but nothing blinks.
 3. Use `noise::hash` where you would use random numbers.
    The same windows are then lit and the same stars shine in every frame, and nothing flickers.
 
@@ -80,9 +81,9 @@ Place everything as a share of the sky or of the picture, never at a fixed pixel
 
 ### Keep it quick
 
-notrium and the gallery ask for the scene about twenty times a second while it moves.
+notrium and the gallery ask for the panorama about twenty times a second while it moves.
 A sum of a few `noise` calls for each pixel is cheap; what holds still and costs more, such as the shape of a town, is better worked out once for each size and kept.
-[How the scenes are drawn](techniques.md#keeping-it-cheap) shows how the scenes do it.
+[How the themes are drawn](techniques.md#keeping-it-cheap) shows how the themes here do it.
 
 ### Faint lines behind the page
 
@@ -92,7 +93,7 @@ Lines a little lighter than that colour stay faint behind the text; `color::mix(
 ### Tags
 
 Give three to six tags: the time of day, the season, what is in it and where it is, such as `night`, `spring`, `cherry-blossom` or `japan`.
-Write them in lower case, with hyphens between words, and reuse the tags the other themes and scenes have, so that a search for `#night` finds them together.
+Write them in lower case, with hyphens between words, and reuse the tags the other themes have, so that a search for `#night` finds them together.
 
 ## Watching it
 
