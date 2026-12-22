@@ -15,8 +15,7 @@ Everything here is drawn from geometry alone, with no images or assets:
 - **Themes**, in [`themes/`](themes/): one Rust file each, a scene that fills the terminal, from Mont-Saint-Michel at dusk to cherry blossom at night in Tokyo. [notrium](https://github.com/tunapeanuts/notrium) can take each of them as its theme.
 - **The app**, `yozakura-gallery`: search the themes by name, by what they show or by tag, and watch any of them full screen, while one of them, chosen at random, stands behind the list.
 - **The tools** they are drawn with, as [ratatui](https://ratatui.rs) widgets, and [a guide to making a theme](docs/making-themes.md).
-
-Designs for the Graph of notrium will gather here as well, in [`ui/`](ui/).
+- **Uis**, in [`ui/`](ui/): one Rust file each, the look of notrium's Graph, where it shows a vault as a town, from Gothic fronts of stone to castles under wide roofs. notrium comes with both that are here, and [a guide to making a ui](docs/making-ui.md) shows how to draw another.
 
 ## The app
 

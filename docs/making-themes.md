@@ -53,7 +53,7 @@ The file needs no `Cargo.toml` and no `main`, as the gallery and notrium both br
 | `fn page(width: u16, height: u16, seconds: f64) -> Braille` | faint lines behind notrium's page | nothing |
 | `const MARK: [&str; 4]` | the mark beside the name in notrium's header | a hill under a star |
 | `const PALETTE: [Color; 13]` | what notrium's thirteen stone colours become | the stone colours |
-| `const ARCHITECTURE: &str` | the buildings of notrium's Graph: `"european"` or `"japanese"` | `"european"` |
+| `const ARCHITECTURE: &str` | the [ui](making-ui.md) notrium draws its Graph with: the name of a file in [`ui/`](../ui/), such as `"european"` or `"japanese"` | `"european"` |
 
 The gallery shows `page` with `s` and draws its own panel in the theme's `PALETTE` while the theme stands behind it.
 `panorama` and `page` may also give any other Ratatui widget, which is then drawn over the whole area, as in [`themes/mont-saint-michel.rs`](../themes/mont-saint-michel.rs).

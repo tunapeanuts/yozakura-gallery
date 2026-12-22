@@ -66,8 +66,8 @@ pub const PALETTE: [Color; 13] = [
     rgb(214, 116, 84),
 ];
 
-/// The buildings notrium's Graph raises from the notes: `"european"` or
-/// `"japanese"`.
+/// The ui notrium draws its Graph with: the name of a file in `ui/`, such
+/// as `"european"` or `"japanese"`.
 pub const ARCHITECTURE: &str = "european";
 
 // The stone colours themselves. The lines behind the page are drawn in them,
