@@ -80,7 +80,7 @@ yozakura-gallery --list            # すべての一覧とタグ
   </tr>
 </table>
 
-notrium にはこの 7 つが入っているので、ファイルを置かなくても使えます。
+notrium にはこの 7 つが入っています。notrium をビルドするときに、ここにあるファイルを取り込んでいるので、テーマのフォルダーにファイルを置かなくても使えます。
 たとえば `notrium --theme mount-fuji` で、富士山のテーマで起動します。
 [`moonlit-bay`](themes/moonlit-bay.rs)（月の下の入り江）は、下の [ライブラリで描く](#ライブラリで描く) で例として使っているテーマです。
 moonlit-bay など、notrium に入っていないテーマを使うときは、そのファイルを `~/.config/notrium/themes/` に置いて notrium を起動します。
