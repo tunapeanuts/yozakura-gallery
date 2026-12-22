@@ -1,5 +1,5 @@
-//! The gallery: a list of the themes to search, over one of them chosen at
-//! random.
+//! The gallery: a list of what is on one of its shelves to search, the
+//! themes first, over a theme chosen at random.
 
 use std::{
     collections::hash_map::RandomState,
@@ -20,7 +20,7 @@ use ratatui::{
 
 use crate::{
     FRAME,
-    catalog::{Entry, STONE, braille},
+    catalog::{Entry, STONE, Shelf, braille},
     view::{Leave, Look, Viewer},
 };
 
@@ -37,7 +37,12 @@ enum Ask {
 
 /// The gallery on the screen.
 pub(crate) struct Gallery {
+    /// The shelf searched.
+    shelf: Shelf,
+    /// What is on it.
     entries: Vec<Entry>,
+    /// The themes, one of which stands behind whichever shelf is searched.
+    themes: Vec<Entry>,
     /// What is typed in the search.
     query: String,
     typing: bool,
@@ -45,7 +50,7 @@ pub(crate) struct Gallery {
     found: Vec<usize>,
     /// Which of `found` is chosen.
     chosen: usize,
-    /// Which of `entries` stands behind.
+    /// Which of `themes` stands behind.
     behind: usize,
     clock: f64,
     /// The still picture of the chosen one, kept while it stays chosen.
@@ -53,26 +58,44 @@ pub(crate) struct Gallery {
 }
 
 struct Picture {
-    entry: usize,
+    entry: Entry,
     cells: Buffer,
 }
 
 impl Gallery {
-    pub(crate) fn new(clock: f64) -> Self {
-        let entries = Entry::all();
-        let behind = random(entries.len());
+    /// The gallery, open at `shelf`.
+    pub(crate) fn new(shelf: Shelf, clock: f64) -> Self {
+        let themes = Entry::on(Shelf::Themes);
+        let behind = random(themes.len());
         let mut gallery = Self {
-            found: (0..entries.len()).collect(),
-            entries,
+            shelf,
+            entries: Vec::new(),
+            themes,
             query: String::new(),
             typing: false,
+            found: Vec::new(),
             chosen: 0,
             behind,
             clock,
             picture: None,
         };
-        gallery.chosen = behind;
+        gallery.open(shelf);
         gallery
+    }
+
+    /// Searches `shelf` instead, for what is typed already. Among the
+    /// themes the one behind is chosen first.
+    fn open(&mut self, shelf: Shelf) {
+        self.shelf = shelf;
+        self.entries = Entry::on(shelf);
+        self.found.clear();
+        self.search();
+        let behind = self.themes.get(self.behind).copied();
+        self.chosen = self
+            .found
+            .iter()
+            .position(|&i| Some(self.entries[i]) == behind)
+            .unwrap_or(0);
     }
 
     pub(crate) fn run(mut self, terminal: &mut DefaultTerminal) -> io::Result<()> {
@@ -120,6 +143,7 @@ impl Gallery {
             return Ask::Quit;
         }
         match key.code {
+            KeyCode::Tab => self.open(self.shelf.next()),
             KeyCode::Up => self.choose(-1),
             KeyCode::Down => self.choose(1),
             KeyCode::PageUp => self.choose(-10),
@@ -154,12 +178,13 @@ impl Gallery {
                 self.chosen = self.found.len().saturating_sub(1);
             }
             KeyCode::Char('b') => {
-                if let Some(&entry) = self.found.get(self.chosen) {
-                    self.behind = entry;
+                let chosen = self.found.get(self.chosen).map(|&i| self.entries[i]);
+                if let Some(theme) = self.themes.iter().position(|&t| Some(t) == chosen) {
+                    self.behind = theme;
                 }
             }
             KeyCode::Char('r') => {
-                let count = self.entries.len();
+                let count = self.themes.len();
                 if count > 1 {
                     // Any but the one behind now.
                     self.behind = (self.behind + 1 + random(count - 1)) % count;
@@ -190,7 +215,7 @@ impl Gallery {
 
     fn draw(&mut self, frame: &mut Frame) {
         let area = frame.area();
-        let behind = self.entries[self.behind];
+        let behind = self.themes[self.behind];
         let ink = Ink::of(behind);
         let small = area.width < 48 || area.height < 16;
         let panel = if small {
@@ -222,15 +247,34 @@ impl Gallery {
     fn panel(&mut self, area: Rect, buf: &mut Buffer, ink: &Ink) -> Option<Position> {
         Clear.render(area, buf);
         let count = format!(
-            " {} of {} · behind: {} ",
+            " {} of {} in {}/ · behind: {} ",
             self.found.len(),
             self.entries.len(),
-            self.entries[self.behind].name()
+            self.shelf.folder(),
+            self.themes[self.behind].name()
         );
-        let keys = match self.typing {
-            true => " type to search · ↑↓ choose · enter watch · esc done ",
-            false => " ↑↓ choose · / search · enter watch · b behind · r random · q quit ",
+        let behind = if self.shelf == Shelf::Themes {
+            "b behind · "
+        } else {
+            ""
         };
+        let room = usize::from(area.width.saturating_sub(4));
+        // The next shelf is named if there is room to.
+        let tab = format!("tab {}/ · ", self.shelf.next().folder());
+        let keys = match self.typing {
+            true => [
+                format!(" type to search · ↑↓ choose · enter watch · {tab}esc done "),
+                " type to search · ↑↓ choose · enter watch · esc done ".to_owned(),
+            ],
+            false => [
+                format!(" ↑↓ choose · / search · enter watch · {behind}r random · {tab}q quit "),
+                format!(" ↑↓ choose · / search · enter watch · {behind}r random · q quit "),
+            ],
+        };
+        let keys = keys
+            .into_iter()
+            .find(|keys| keys.chars().count() <= room)
+            .unwrap_or_default();
         let mut block = Block::bordered()
             .border_style(Style::new().fg(ink.border))
             .style(Style::new().bg(ink.ground))
@@ -238,12 +282,11 @@ impl Gallery {
                 " yozakura-gallery ",
                 Style::new().fg(ink.bright).add_modifier(Modifier::BOLD),
             ));
-        let room = usize::from(area.width.saturating_sub(4));
         if count.chars().count() + 20 <= room {
             block =
                 block.title_top(Line::styled(count, Style::new().fg(ink.quiet)).right_aligned());
         }
-        if keys.chars().count() <= room {
+        if !keys.is_empty() {
             block = block.title_bottom(Line::styled(keys, Style::new().fg(ink.quiet)));
         }
         let inner = block.inner(area);
@@ -361,16 +404,16 @@ impl Gallery {
             return;
         };
         let entry = self.entries[index];
-        let title = vec![
-            Span::styled(
-                entry.name(),
-                Style::new().fg(ink.accent).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(
+        let mut title = vec![Span::styled(
+            entry.name(),
+            Style::new().fg(ink.accent).add_modifier(Modifier::BOLD),
+        )];
+        if !entry.mark().is_empty() {
+            title.push(Span::styled(
                 format!("  {}", braille(entry.mark())),
                 Style::new().fg(ink.accent),
-            ),
-        ];
+            ));
+        }
         let tags: Vec<Span> = entry
             .tags()
             .iter()
@@ -384,25 +427,23 @@ impl Gallery {
         let label =
             |name: &'static str| Span::styled(format!("{name:<9}"), Style::new().fg(ink.quiet));
         let value = |text: String| Span::styled(text, Style::new().fg(ink.text));
-        let lines = vec![
+        let mut lines = vec![
             Line::from(title),
             Line::styled(entry.about(), Style::new().fg(ink.bright)),
             Line::from(tags),
             Line::raw(""),
             Line::from(vec![label("file"), value(entry.file().to_owned())]),
-            Line::from(vec![
-                label("graph"),
-                value(format!("{} buildings", entry.architecture())),
-            ]),
-            Line::from(vec![
-                label("notrium"),
-                value(if entry.in_notrium() {
-                    format!("comes with it: notrium --theme {}", entry.name())
-                } else {
-                    "put the file in ~/.config/notrium/themes/".to_owned()
-                }),
-            ]),
         ];
+        if let Some(ui) = entry.architecture() {
+            lines.push(Line::from(vec![label("ui"), value(ui.to_owned())]));
+        }
+        if let Some(ui) = entry.ui() {
+            lines.push(Line::from(vec![label("kinds"), value(ui.kinds.join(", "))]));
+            lines.push(Line::from(vec![label("parts"), value(ui.parts.join(", "))]));
+        }
+        for (taker, how) in entry.uses() {
+            lines.push(Line::from(vec![label(taker), value(how)]));
+        }
         // The picture takes what room the words leave, if it is enough.
         let words: u16 = lines
             .iter()
@@ -422,7 +463,7 @@ impl Gallery {
                 height: tall,
                 ..area
             };
-            self.picture(index, frame, buf);
+            self.picture(entry, frame, buf);
             text.y += tall + 1;
             text.height -= tall + 1;
         }
@@ -432,7 +473,7 @@ impl Gallery {
     }
 
     /// Draws the chosen one still, as it was when it was chosen.
-    fn picture(&mut self, entry: usize, area: Rect, buf: &mut Buffer) {
+    fn picture(&mut self, entry: Entry, area: Rect, buf: &mut Buffer) {
         let size = Rect::new(0, 0, area.width, area.height);
         let fresh = self
             .picture
@@ -440,7 +481,7 @@ impl Gallery {
             .is_none_or(|picture| picture.entry != entry || picture.cells.area != size);
         if fresh {
             let mut cells = Buffer::empty(size);
-            self.entries[entry].panorama(size, &mut cells, None, self.clock);
+            entry.panorama(size, &mut cells, None, self.clock);
             self.picture = Some(Picture { entry, cells });
         }
         let Some(picture) = &self.picture else {
@@ -538,7 +579,7 @@ mod tests {
 
     #[test]
     fn a_search_narrows_the_list_and_keys_choose_from_it() {
-        let mut gallery = Gallery::new(0.0);
+        let mut gallery = Gallery::new(Shelf::Themes, 0.0);
         gallery.chosen = 0;
         assert_eq!(gallery.found.len(), gallery.entries.len());
         typed(&mut gallery, "/japan night");
@@ -560,13 +601,42 @@ mod tests {
         assert_eq!(gallery.press(key(KeyCode::Char('j'))), Ask::Nothing);
         let chosen = gallery.entries[gallery.found[gallery.chosen]];
         assert_eq!(gallery.press(key(KeyCode::Char('b'))), Ask::Nothing);
-        assert_eq!(gallery.entries[gallery.behind], chosen);
+        assert_eq!(gallery.themes[gallery.behind], chosen);
         assert_eq!(gallery.press(key(KeyCode::Enter)), Ask::Watch);
         // Esc clears the search first, and then quits.
         assert_eq!(gallery.press(key(KeyCode::Esc)), Ask::Nothing);
         assert_eq!(gallery.found.len(), gallery.entries.len());
         assert_eq!(gallery.entries[gallery.found[gallery.chosen]], chosen);
         assert_eq!(gallery.press(key(KeyCode::Esc)), Ask::Quit);
+    }
+
+    #[test]
+    fn tab_searches_the_next_shelf_and_a_theme_stays_behind() {
+        let mut gallery = Gallery::new(Shelf::Themes, 0.0);
+        let behind = gallery.behind;
+        assert_eq!(
+            gallery.entries[gallery.found[gallery.chosen]],
+            gallery.themes[behind]
+        );
+        typed(&mut gallery, "/japan");
+        let themes = gallery.found.len();
+        assert!(themes > 1);
+        // Tab goes on to the next shelf while the search is typed, and the
+        // search goes with it.
+        assert_eq!(gallery.press(key(KeyCode::Tab)), Ask::Nothing);
+        assert!(gallery.typing);
+        assert_eq!(gallery.shelf, Shelf::Ui);
+        assert_eq!(gallery.found.len(), 1);
+        assert_eq!(gallery.entries[gallery.found[0]].name(), "japanese");
+        assert_eq!(gallery.chosen, 0);
+        assert_eq!(gallery.press(key(KeyCode::Esc)), Ask::Nothing);
+        // A ui cannot stand behind.
+        assert_eq!(gallery.press(key(KeyCode::Char('b'))), Ask::Nothing);
+        assert_eq!(gallery.behind, behind);
+        assert_eq!(gallery.press(key(KeyCode::Enter)), Ask::Watch);
+        assert_eq!(gallery.press(key(KeyCode::Tab)), Ask::Nothing);
+        assert_eq!(gallery.shelf, Shelf::Themes);
+        assert_eq!(gallery.found.len(), themes);
     }
 
     #[test]
@@ -579,12 +649,14 @@ mod tests {
 
     #[test]
     fn another_one_goes_behind_at_random() {
-        let mut gallery = Gallery::new(0.0);
-        for _ in 0..20 {
-            let before = gallery.behind;
-            gallery.press(key(KeyCode::Char('r')));
-            assert_ne!(gallery.behind, before);
-            assert!(gallery.behind < gallery.entries.len());
+        for shelf in Shelf::ALL {
+            let mut gallery = Gallery::new(shelf, 0.0);
+            for _ in 0..20 {
+                let before = gallery.behind;
+                gallery.press(key(KeyCode::Char('r')));
+                assert_ne!(gallery.behind, before);
+                assert!(gallery.behind < gallery.themes.len());
+            }
         }
     }
 
@@ -592,7 +664,7 @@ mod tests {
     fn the_gallery_draws_at_any_size() {
         for (width, height) in [(20, 6), (47, 15), (80, 24), (140, 44)] {
             let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("a terminal");
-            let mut gallery = Gallery::new(100.0);
+            let mut gallery = Gallery::new(Shelf::Themes, 100.0);
             gallery.behind = 0;
             gallery.chosen = gallery
                 .entries
@@ -613,7 +685,39 @@ mod tests {
                 assert!(shown.contains("yozakura-gallery"));
                 assert!(shown.contains("Cherry blossom at night"));
                 assert!(shown.contains("#cherry-blossom"));
+                assert!(shown.contains("in themes/"));
             }
+            if width >= 140 {
+                assert!(shown.contains("tab ui/"));
+                assert!(shown.contains("notrium --theme yozakura"));
+            }
+            // The uis, as a ui is shown.
+            gallery.press(key(KeyCode::Tab));
+            gallery.chosen = gallery
+                .found
+                .iter()
+                .position(|&i| gallery.entries[i].name() == "japanese")
+                .expect("japanese is among the uis");
+            terminal
+                .draw(|frame| gallery.draw(frame))
+                .expect("it draws a ui");
+            let shown: String = terminal
+                .backend()
+                .buffer()
+                .content()
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect();
+            if width >= 80 {
+                assert!(shown.contains("in ui/"));
+                assert!(shown.contains("#castle"));
+            }
+            if width >= 140 {
+                assert!(shown.contains("Hall, Castle, House"));
+                assert!(shown.contains("notrium --ui japanese"));
+                assert!(shown.contains("tab themes/") && !shown.contains("b behind"));
+            }
+            gallery.press(key(KeyCode::Tab));
             typed(&mut gallery, "/zzz");
             terminal
                 .draw(|frame| gallery.draw(frame))

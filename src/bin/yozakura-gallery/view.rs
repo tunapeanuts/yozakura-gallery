@@ -1,4 +1,5 @@
-//! One theme full screen, and the keys to move between them.
+//! One theme full screen, or anything else on a shelf, and the keys to
+//! move between them.
 
 use std::{
     io,
@@ -111,7 +112,7 @@ impl Viewer {
 
     /// How long to wait for a key before drawing again.
     fn wait(&self, now: Instant) -> Duration {
-        if self.moving {
+        if self.moving && self.entries[self.index].moves() {
             return FRAME;
         }
         let mut wait = Duration::from_secs(1);
@@ -217,10 +218,15 @@ impl Viewer {
                 Style::new().fg(Color::Rgb(206, 198, 186)),
             ),
         ];
-        let keys = match self.from_gallery {
-            true => "   ←/→ next  s lines  space hold  i caption  q back",
-            false => "   ←/→ next  s lines  space hold  i caption  q quit",
+        let moves = match entry.moves() {
+            true => "  s lines  space hold",
+            false => "",
         };
+        let leave = match self.from_gallery {
+            true => "q back",
+            false => "q quit",
+        };
+        let keys = format!("   ←/→ next{moves}  i caption  {leave}");
         let used: usize = spans.iter().map(Span::width).sum();
         if used + keys.chars().count() <= usize::from(area.width) {
             spans.push(Span::styled(keys, quiet));
@@ -237,6 +243,7 @@ impl Viewer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::catalog::Shelf;
 
     #[test]
     fn keys_move_between_them_and_leave() {
@@ -246,7 +253,7 @@ mod tests {
             still: false,
             cycle: None,
         };
-        let all = Entry::all();
+        let all = Entry::on(Shelf::Themes);
         let last = all.len() - 1;
         let mut viewer = Viewer::new(all, last, look, 0.0, false);
         let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
