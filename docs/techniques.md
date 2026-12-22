@@ -1,8 +1,8 @@
-# How the scenes are drawn
+# How the themes are drawn
 
-Every scene in this crate is drawn the same way: no images, no sprites and no assets, only a function that says what colour each pixel is.
+Every theme here is drawn the same way: no images, no sprites and no assets, only a function that says what colour each pixel is.
 This note goes through how that function is built and what keeps the result calm and legible at a few dozen pixels.
-The tools it names, `Pixels`, `Braille` and the modules `color`, `noise` and `shape`, are this crate's own, for drawing scenes of your own; the file names are under [`src/scenes/`](../src/scenes/).
+The tools it names, `Pixels`, `Braille` and the modules `color`, `noise` and `shape`, are this crate's own, for drawing views of your own; the files it names are the themes in [`themes/`](../themes/).
 
 ## Pixels from half blocks
 
@@ -19,9 +19,9 @@ picture.render(area, buf);
 An area of `width × height` cells is therefore a picture of `width × 2·height` pixels.
 The colours are 24-bit, so the terminal has to show true colour.
 
-## A scene is a function of a pixel
+## A view is a function of a pixel
 
-Each scene has a `pixel(x, row)` method that returns the colour at one pixel.
+Each theme works out its view one pixel at a time, in a function such as `pixel(x, row)` that returns the colour there.
 It asks the things in the view, nearest first, whether they stand at that pixel, and the first that does gives the colour.
 In `edinburgh.rs` the order is the nearest rows of roofs, the monument, the next row, the clock tower, the hotel, another row, the bank, another row, the castle, the spire, the distant town, the hills and finally the sky.
 
@@ -42,21 +42,21 @@ Nothing is drawn twice, and hiding one thing behind another needs no extra work:
 
 The shapes are small functions that take a point and return `Option<Part>`.
 A `Part` names a material and how much light falls on it, such as `Part::Stone(0.8)` or `Part::Window(true)`.
-Its `paint()` method turns it into a colour for the panorama, and its `faint()` method turns it into a colour for the sketch.
+Its `paint()` method turns it into a colour for the panorama, and its `faint()` method turns it into a colour for the lines behind the page.
 Keeping the shape apart from the colour lets the same shape serve both, and lets the light be tuned without touching the geometry.
 
 ## Laying out the view
 
-The scenes use three ways of placing things.
+The themes use three ways of placing things.
 
 **A picture in its own units.**
-`edinburgh.rs`, `dubrovnik.rs` and `mount_fuji.rs` describe the view as a flat picture whose units are its own height.
+`edinburgh.rs`, `dubrovnik.rs` and `mount-fuji.rs` describe the view as a flat picture whose units are its own height.
 Outlines are lists of points: `shape::profile(points, x)` gives the height of a skyline or a crag at `x`, and `inside(points, p)` tests a polygon.
 A landmark that has to keep its place on any width gets coordinates of its own.
-The pagoda in `mount_fuji.rs` is measured from the tip of its spire so that it stays near the right edge of a wide screen, and the castle in `edinburgh.rs` has its own `Place`, 1.45 times the scale of the rest, so that it holds the middle of the view.
+The pagoda in `mount-fuji.rs` is measured from the tip of its spire so that it stays near the right edge of a wide screen, and the castle in `edinburgh.rs` has its own `Place`, 1.45 times the scale of the rest, so that it holds the middle of the view.
 
 **Perspective from an eye.**
-`midnight_tokyo.rs` and `yozakura.rs` lay the scene out in metres and look at it from an eye a fixed height up: 250 m over Tokyo, 6 m over the moat.
+`midnight-tokyo.rs` and `yozakura.rs` lay the view out in metres and look at it from an eye a fixed height up: 250 m over Tokyo, 6 m over the moat.
 Each pixel is a ray from the eye.
 In Tokyo the buildings stand in rows across the view, and the ray is tested against the rows from the nearest back until it meets a front, a side or a roof.
 Along the moat the wall and the trees behind it are upright planes along each bank, and the festival stalls are boxes.
@@ -68,10 +68,10 @@ Where a ray comes down on the water it is mirrored and followed on, so the water
 In `venice.rs` the fronts of the palaces lie on lines that run out from the point where the two banks meet.
 So the depth and the height of a pixel on a front follow from its position directly, without casting a ray.
 
-`mont_saint_michel.rs` is the oldest scene and the odd one out: the Mount is a set of polygons filled with Braille dots, and its reflection is the same dots turned over.
+`mont-saint-michel.rs` is the oldest theme and the odd one out: the Mount is a set of polygons filled with Braille dots, and its reflection is the same dots turned over.
 
-All the scenes scale from the screen's height.
-The `horizon` a `Panorama` is given sets how far down the view's foreground begins, `horizon × 17 / 11` rows down, and the picture is scaled so that its landmarks stand above that row.
+All the themes scale from the screen's height.
+The `horizon` a panorama is given sets how far down the view's foreground begins, `horizon × 17 / 11` rows down, and the picture is scaled so that its landmarks stand above that row.
 A list or a dialog can then cover the foreground without hiding anything worth seeing.
 
 ## Legible at a few dozen pixels
@@ -109,10 +109,10 @@ At dusk in Edinburgh the slate, the stone in shadow and the sky are blue, and on
 
 ## Variety without randomness
 
-Nothing in a scene is random.
+Nothing in a theme is random.
 `noise::hash(x, y, salt)` turns integers into a number from 0 to 1 that is always the same for the same arguments, and `noise::noise(x, salt)` wanders smoothly between such numbers; `noise::noise2` does the same over the plane.
 Which windows are lit, how wide a house is, whether its roof is hipped and how its slates are toned all come from hashes of its position.
-The same scene is drawn on every run, on every machine, and a test can compare two frames cell by cell.
+The same view is drawn on every run, on every machine, and a test can compare two frames cell by cell.
 
 Rows of buildings are laid out by a plan rather than one by one.
 A `Plan` in `edinburgh.rs` gives a row's span, eave line, storey height, how many houses have stepped gables, how many are floodlit and how many windows are lit, and where the row has gaps so that the bank and the crag show through.
@@ -124,12 +124,12 @@ Everything that moves is a function of one clock in seconds.
 No positions or speeds are stored from one frame to the next: a cloud is at `across + clock × 0.0008`, a flag waves as `sin(clock × 0.9 − fx × 4) × fx`, and a petal falls along a path that the clock picks out.
 The petals are drawn last, over the finished picture, with `Pixels::blend`.
 The viewer runs the clock on with real time, but never by more than 0.1 s a frame, so a terminal that was hidden for a minute does not send the clouds leaping when it comes back.
-Holding the clock holds the scene, which is how `--still` works.
+Holding the clock holds the view, which is how `--still` works.
 
 The motion is slow and nothing blinks.
 The clouds drift too slowly to see them move, the light on water slides, the red lights on Tokyo's roofs swell and fade together, and petals fall one by one.
-Nothing switches on and off, and a cell never jumps from one colour to an unrelated one; `mont_saint_michel.rs` has a test that the ripples rise from nothing and never jump.
-Calm motion is what lets a scene stay behind an app without pulling the eye away from it.
+Nothing switches on and off, and a cell never jumps from one colour to an unrelated one; `mont-saint-michel.rs` has a test that the ripples rise from nothing and never jump.
+Calm motion is what lets a view stay behind an app without pulling the eye away from it.
 
 Even the clock on Edinburgh's tower is set by the one clock: when it is big enough to show hands, it reads the clock as the time of day, in seconds since midnight.
 The viewer starts its clock at the local time, so the tower shows the hour it is.
@@ -152,32 +152,21 @@ Each frame then only works out the sky and the few small boxes marked live.
 At 240 × 66 cells the first frame of Edinburgh takes about 7 ms and each frame after it about 1.3 ms in a release build.
 Ratatui compares each frame with the last and sends only the cells that changed, so the terminal sees little traffic either.
 
-## Sketches
+## Lines behind the page
 
-A sketch draws a few of the same landmarks in faint Braille lines, to stand behind text.
-A Braille cell holds 2 × 4 dots, so a sketch has twice the resolution of a panorama both across and down.
+A theme's `page` draws a few of the same landmarks in faint Braille lines, to stand behind text.
+A Braille cell holds 2 × 4 dots, so these lines have twice the resolution of a panorama both across and down.
 It samples the same shape functions at each dot, and `Braille::outline` lights a dot when it is inside a shape and one of its four neighbours is not.
 Parts marked as filled, such as a clock face or a flag, are lit wherever they are.
 
-The sketches are drawn in one shared palette of stone colours.
-Each place has that palette in its own colours, in `stone.rs`, and `color::recolor` moves each colour to the nearest one of the place's, keeping most of how far it lay from it.
+The lines are worked out in one shared palette of stone colours, the colours notrium draws its screens in.
+Each theme pairs them with its `PALETTE`, the same palette in the place's own colours, and `color::recolor` moves each colour to the nearest one of the place's, keeping most of how far it lay from it.
 
-## Adding a scene
+## Adding a theme
 
-A scene for your own app needs none of this: a function that returns `Pixels`, as in [`themes/moonlit-bay.rs`](../themes/moonlit-bay.rs), is enough.
-Put in `themes/` as a theme, such a function joins the gallery and can be used in notrium; [Making a theme](making-themes.md) shows how.
-To add a scene to the ones here, make a module in `src/scenes/` with two functions:
-
-```rust
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64);
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64);
-```
-
-It also needs a variant of `Scene` in `src/lib.rs` with its name and title, listed in `Scene::ALL` and in the two `match`es that call each scene, and a palette in `src/scenes/stone.rs` for its sketch.
-A few places name or count the scenes by hand: the crate docs in `src/lib.rs` ("seven scenes"), the tags the gallery finds each scene by in `src/bin/yozakura-gallery/catalog.rs`, and in both READMEs the table of scenes and the line that counts them.
-Add the new scene to them as well, with a picture of it in `docs/images/` for the table.
-The tests in `src/lib.rs` draw every scene at several sizes and check that each fills its area, holds still when its clock does, and changes only a little from one frame to the next.
-Those in `src/bin/yozakura-gallery/` check that every scene has a name of its own and that the help names every scene and theme.
+A theme needs none of this to begin with: a function that returns `Pixels`, as in [`themes/moonlit-bay.rs`](../themes/moonlit-bay.rs), is enough.
+Put in `themes/`, it joins the gallery and can be used in notrium; [Making a theme](making-themes.md) shows how.
+The gallery's tests then draw it at several sizes and check that it fills its area, holds still when its clock does, and changes only a little from one frame to the next, and that its name is its own and it says what it shows.
 
 While drawing, it helps to render the buffer to an image at a few sizes, from 60 × 20 up to 240 × 66, and look at them side by side.
 Start from the silhouette, check it at the smallest size, and add detail only where there is room for it.

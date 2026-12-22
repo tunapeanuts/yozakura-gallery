@@ -1,5 +1,5 @@
-//! The gallery: a list of the scenes and themes to search, over one of them
-//! chosen at random.
+//! The gallery: a list of the themes to search, over one of them chosen at
+//! random.
 
 use std::{
     collections::hash_map::RandomState,
@@ -329,20 +329,15 @@ impl Gallery {
                 false => (Style::new(), Style::new().fg(ink.text), ink.ground),
             };
             buf.set_style(line, Style::new().bg(ground));
-            let kind = entry.kind();
-            let room = usize::from(area.width).saturating_sub(kind.len() + 4);
+            let room = usize::from(area.width).saturating_sub(3);
             let mut shown: String = entry.name().chars().take(room).collect();
             if shown.len() < entry.name().len() {
                 shown.pop();
                 shown.push('…');
             }
-            let pad =
-                usize::from(area.width).saturating_sub(shown.chars().count() + kind.len() + 3);
             Line::from(vec![
                 Span::styled(if chosen { "▸ " } else { "  " }, marker),
                 Span::styled(shown, name),
-                Span::raw(" ".repeat(pad)),
-                Span::styled(kind, Style::new().fg(ink.quiet)),
             ])
             .render(line, buf);
         }
@@ -366,16 +361,16 @@ impl Gallery {
             return;
         };
         let entry = self.entries[index];
-        let mut title = vec![Span::styled(
-            entry.name(),
-            Style::new().fg(ink.accent).add_modifier(Modifier::BOLD),
-        )];
-        if let Entry::Theme(theme) = entry {
-            title.push(Span::styled(
-                format!("  {}", braille((theme.mark)())),
+        let title = vec![
+            Span::styled(
+                entry.name(),
+                Style::new().fg(ink.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!("  {}", braille(entry.mark())),
                 Style::new().fg(ink.accent),
-            ));
-        }
+            ),
+        ];
         let tags: Vec<Span> = entry
             .tags()
             .iter()
@@ -389,38 +384,25 @@ impl Gallery {
         let label =
             |name: &'static str| Span::styled(format!("{name:<9}"), Style::new().fg(ink.quiet));
         let value = |text: String| Span::styled(text, Style::new().fg(ink.text));
-        let mut lines = vec![
+        let lines = vec![
             Line::from(title),
             Line::styled(entry.about(), Style::new().fg(ink.bright)),
             Line::from(tags),
             Line::raw(""),
+            Line::from(vec![label("file"), value(entry.file().to_owned())]),
+            Line::from(vec![
+                label("graph"),
+                value(format!("{} buildings", entry.architecture())),
+            ]),
+            Line::from(vec![
+                label("notrium"),
+                value(if entry.in_notrium() {
+                    format!("comes with it: notrium --theme {}", entry.name())
+                } else {
+                    "put the file in ~/.config/notrium/themes/".to_owned()
+                }),
+            ]),
         ];
-        match entry {
-            Entry::Theme(theme) => {
-                lines.push(Line::from(vec![
-                    label("file"),
-                    value(theme.file.to_owned()),
-                ]));
-                lines.push(Line::from(vec![
-                    label("graph"),
-                    value(format!("{} buildings", (theme.architecture)())),
-                ]));
-                lines.push(Line::from(vec![
-                    label("notrium"),
-                    value("put the file in ~/.config/notrium/themes/".to_owned()),
-                ]));
-            }
-            Entry::Scene(scene) => {
-                lines.push(Line::from(vec![
-                    label("scene"),
-                    value("built into the library".to_owned()),
-                ]));
-                lines.push(Line::from(vec![
-                    label("in Rust"),
-                    value(format!("Panorama::new(Scene::{scene:?})")),
-                ]));
-            }
-        }
         // The picture takes what room the words leave, if it is enough.
         let words: u16 = lines
             .iter()
@@ -541,7 +523,6 @@ fn random(below: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use ratatui::{Terminal, backend::TestBackend};
-    use yozakura_gallery::Scene;
 
     use super::*;
 
@@ -613,7 +594,11 @@ mod tests {
             let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("a terminal");
             let mut gallery = Gallery::new(100.0);
             gallery.behind = 0;
-            gallery.chosen = 6;
+            gallery.chosen = gallery
+                .entries
+                .iter()
+                .position(|entry| entry.name() == "yozakura")
+                .expect("yozakura is in the gallery");
             terminal
                 .draw(|frame| gallery.draw(frame))
                 .expect("it draws");
@@ -626,7 +611,7 @@ mod tests {
                 .collect();
             if width >= 80 {
                 assert!(shown.contains("yozakura-gallery"));
-                assert!(shown.contains(Scene::Yozakura.name()));
+                assert!(shown.contains("Cherry blossom at night"));
                 assert!(shown.contains("#cherry-blossom"));
             }
             typed(&mut gallery, "/zzz");

@@ -1,32 +1,114 @@
-//! Dubrovnik on a summer afternoon. The panorama looks down on the old town
-//! from the hillside to the east on a clear summer afternoon: the town on its
-//! rock with the deep blue Adriatic beyond it and on the left, red roofs packed
-//! inside pale walls, the cathedral's dome and the bell towers among them, St
-//! John's fortress and its round tower over the mouth of the old harbour, boats
-//! moored inside the breakwater and the water turquoise over the shallows, the
-//! fortress of Lovrijenac on its cliff at the far end with Minčeta beside it,
-//! the walls running up the hill on the right past the houses of Ploče, and
-//! pines and cypresses on the slope below. The sketch has Minčeta on its wall
-//! on the right and a yacht on the left, in faint lines.
+//! The old town of Dubrovnik and its harbour on a summer afternoon. Red
+//! roofs crowd inside pale walls, with the Adriatic deep blue beyond.
 //!
-//! The view is laid out as a picture twice as wide as it is tall, `a` across it
-//! from 0 at the left to 1 at the right and `b` down it from 0 at the top to 1
-//! at the foot, scaled so that the harbour's quay falls just above the
-//! foreground, which a list may cover. Like Venice's, it is laid half a cell at
-//! a time. Nothing blinks: the glints slide slowly over the water and the flag
-//! stirs.
+//! See it with `yozakura-gallery dubrovnik`. notrium comes with it as one
+//! of its own themes.
+//!
+//! The panorama looks down on the old town from the hillside to the east on
+//! a clear summer afternoon: the town on its rock with the deep blue
+//! Adriatic beyond it and on the left, red roofs packed inside pale walls,
+//! the cathedral's dome and the bell towers among them, St John's fortress
+//! and its round tower over the mouth of the old harbour, boats moored
+//! inside the breakwater and the water turquoise over the shallows, the
+//! fortress of Lovrijenac on its cliff at the far end with Minčeta beside
+//! it, the walls running up the hill on the right past the houses of Ploče,
+//! and pines and cypresses on the slope below. The lines behind the page
+//! have Minčeta on its wall on the right and a yacht on the left.
+//!
+//! The view is laid out as a picture twice as wide as it is tall, `a`
+//! across it from 0 at the left to 1 at the right and `b` down it from 0 at
+//! the top to 1 at the foot, scaled so that the harbour's quay falls just
+//! above the foreground, which a list may cover. Like Venice's, it is laid
+//! half a cell at a time. Nothing blinks: the glints slide slowly over the
+//! water and the flag stirs.
 
 use std::f64::consts::PI;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-
-use super::stone::{GRANITE, IVORY, NAVE, SLATE};
-use crate::{
+use ratatui::{layout::Rect, style::Color};
+use yozakura_gallery::{
     Braille, Pixels,
-    color::{mix, rgb},
+    color::{mix, recolor, rgb},
     noise::{hash, noise, noise2},
     shape::{profile, smoothstep},
 };
+
+/// What the gallery finds it by.
+pub const TAGS: [&str; 6] = ["europe", "croatia", "afternoon", "sea", "harbour", "town"];
+
+/// The mark beside the name in notrium's header: four rows of Braille dots,
+/// `#` for a dot, two dots to a character.
+pub const MARK: [&str; 4] = [
+    "..#.#.......",
+    "..###.......",
+    ".#####.#.#..",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes, in
+/// the order shadow, nave, apse, mortar, granite, ivory, tawny, gold,
+/// slate, sea, sand, rust and rubric: the stone as Dubrovnik has it, a dark
+/// ground with the deep blue of the Adriatic in it, terracotta for the
+/// accents, the low sun for gold, the sea's blue, the turquoise over its
+/// rocks and the red of the roofs.
+pub const PALETTE: [Color; 13] = [
+    rgb(12, 18, 26),
+    rgb(17, 25, 35),
+    rgb(29, 41, 55),
+    rgb(68, 82, 98),
+    rgb(160, 158, 150),
+    rgb(240, 232, 216),
+    rgb(220, 150, 106),
+    rgb(236, 190, 102),
+    rgb(98, 148, 200),
+    rgb(84, 170, 172),
+    rgb(222, 192, 146),
+    rgb(198, 90, 62),
+    rgb(214, 116, 84),
+];
+
+/// The buildings notrium's Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "european";
+
+// The stone colours themselves. The lines behind the page are drawn in them,
+// and `ink` moves each into this place's own.
+const SHADOW: Color = rgb(18, 17, 16);
+const NAVE: Color = rgb(26, 25, 23);
+const APSE: Color = rgb(40, 38, 35);
+const MORTAR: Color = rgb(72, 69, 65);
+const GRANITE: Color = rgb(146, 141, 133);
+const IVORY: Color = rgb(214, 207, 195);
+const TAWNY: Color = rgb(178, 165, 146);
+const GOLD: Color = rgb(198, 162, 108);
+const SLATE: Color = rgb(124, 136, 150);
+const SEA: Color = rgb(124, 146, 136);
+const SAND: Color = rgb(172, 158, 134);
+const RUST: Color = rgb(168, 98, 86);
+const RUBRIC: Color = rgb(192, 124, 104);
+
+/// Each stone colour, and what it becomes here.
+const INK: [(Color, Color); 13] = [
+    (SHADOW, PALETTE[0]),
+    (NAVE, PALETTE[1]),
+    (APSE, PALETTE[2]),
+    (MORTAR, PALETTE[3]),
+    (GRANITE, PALETTE[4]),
+    (IVORY, PALETTE[5]),
+    (TAWNY, PALETTE[6]),
+    (GOLD, PALETTE[7]),
+    (SLATE, PALETTE[8]),
+    (SEA, PALETTE[9]),
+    (SAND, PALETTE[10]),
+    (RUST, PALETTE[11]),
+    (RUBRIC, PALETTE[12]),
+];
+
+/// A colour of the lines behind the page as this place has it: a colour
+/// between the stone colours keeps most of how far it lies from the
+/// nearest.
+fn ink(color: Color) -> Color {
+    recolor(color, &INK)
+}
 
 /// The open Adriatic, blue far out and deeper below, and the water over
 /// the shallows, turquoise, bright where it is shallowest, and dark where
@@ -833,25 +915,27 @@ impl View {
     }
 }
 
-/// Paints the view down over the town over the whole of `area`, its
-/// foreground beginning a little below `horizon` rows down.
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
+/// The view down over the town, `width` pixels across and `rows` down,
+/// two to a cell, its foreground beginning a little below `horizon` pixels
+/// down, at `seconds` on the clock.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+    let area = Rect::new(0, 0, width, rows / 2);
     if area.width < 24 || area.height < 6 {
-        return;
+        return Pixels::new(width, rows, PALETTE[1]);
     }
-    let view = View::new(area.width, horizon.min(area.height - 1), clock);
+    let view = View::new(area.width, (horizon / 2).min(area.height - 1), seconds);
     Pixels::from_fn(area.width, 2 * area.height, |x, row| {
         view.pixel(f64::from(x), f64::from(row))
     })
-    .render(area, buf);
 }
 
-/// The sketch: Minčeta on its wall on the right and a
-/// yacht on the left, standing on a line of water along the foot, each
-/// drawn as its outline in Braille dots.
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
+/// The lines behind the page, `width` cells across and `height` down:
+/// Minčeta on its wall on the right and a yacht on the left, standing on a
+/// line of water along the foot, each drawn as its outline in Braille dots.
+pub fn page(width: u16, height: u16, _seconds: f64) -> Braille {
+    let area = Rect::new(0, 0, width, height);
     if area.width < 24 || area.height < 8 {
-        return;
+        return Braille::new(width, height);
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     let water = high - 3.0;
@@ -864,7 +948,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
     canvas.outline((left - 1.0, wall - tower - 1.0), (wide, water), |x, y| {
         let (px, py) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
         if let Some(part) = mincheta((px - middle) / tower, (wall - py) / tower, 0.5 / tower) {
-            return Some((part.faint(), false));
+            return Some((ink(part.faint()), false));
         }
         if px < left || py < wall || py > water {
             return None;
@@ -873,7 +957,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
         if py < wall + 2.0 && ((px - left) / 3.0).floor() as i64 % 2 == 1 {
             return None;
         }
-        Some((Part::Stone(0.6).faint(), false))
+        Some((ink(Part::Stone(0.6).faint()), false))
     });
     let scale = (high * 0.42).min(wide * 0.22);
     let centre = wide * 0.08 + 0.5 * scale;
@@ -885,16 +969,16 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
                 (f64::from(x) + 0.5 - centre) / scale,
                 (water - f64::from(y) - 0.5) / scale,
             );
-            yacht(u, v, 0.5 / scale).map(|part| (part.faint(), false))
+            yacht(u, v, 0.5 / scale).map(|part| (ink(part.faint()), false))
         },
     );
     // The water: a broken line of dots along the foot.
-    let line = mix(NAVE, SLATE, 0.3);
+    let line = ink(mix(NAVE, SLATE, 0.3));
     let y = water.ceil() as i32 + 1;
     for x in 0..wide as i32 {
         if hash(i64::from(x / 3), 0, 91) < 0.55 {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(area, buf);
+    canvas
 }

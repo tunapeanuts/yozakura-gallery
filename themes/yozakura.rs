@@ -1,40 +1,123 @@
-//! Cherry blossom at night in Tokyo. The panorama looks along a moat from a
-//! bridge on a spring night: cherry trees in full bloom crowd both banks and
-//! lean out over the water, lit from below, pale where the lights catch them
-//! and violet higher up, their lowest boughs hanging down toward the water;
-//! under them, along the top of the bank on either side, festival stalls stand
-//! in a row with their lights on and people stroll between them and the paper
-//! lanterns hung along the railings; the dark water holds the blossom and the
-//! lights; and far off beyond the end of the moat, Tokyo Tower glows orange
-//! among office towers with their windows lit. The sketch has Tokyo Tower on
-//! the right and a branch of blossom hanging in from the top left in faint
-//! lines, over a line of water along the foot.
+//! Cherry blossom at night along a moat in Tokyo. Festival stalls stand lit
+//! along the banks, and Tokyo Tower glows far off.
 //!
-//! The view is drawn in perspective from an eye `EYE` metres over the water,
-//! looking along the moat to where it vanishes, just above its foreground. The
-//! cherry trees are crowns of blossom, each a ball set along the banks and seen
-//! as a disc, and the lanterns and the people are set among them the same way,
-//! nearer ones in front. Behind and below them, the wall of the moat and the
-//! trees behind stand along each bank as upright planes, each a fixed distance
-//! to the side, and the stalls stand between as boxes, so a ray through a pixel
-//! meets them in turn, nearest first, unless a crown, a lantern or a person
-//! comes before them; where it comes down on the water it shows what the ray
-//! mirrored in it meets. What holds still is worked out once for each size of
-//! the screen, and each frame only the shimmer on the water and the falling
-//! petals are drawn afresh. Nothing blinks.
+//! See it with `yozakura-gallery yozakura`. notrium comes with it as one of
+//! its own themes.
+//!
+//! The panorama looks along a moat from a bridge on a spring night: cherry
+//! trees in full bloom crowd both banks and lean out over the water, lit
+//! from below, pale where the lights catch them and violet higher up, their
+//! lowest boughs hanging down toward the water; under them, along the top
+//! of the bank on either side, festival stalls stand in a row with their
+//! lights on and people stroll between them and the paper lanterns hung
+//! along the railings; the dark water holds the blossom and the lights; and
+//! far off beyond the end of the moat, Tokyo Tower glows orange among
+//! office towers with their windows lit. The lines behind the page have
+//! Tokyo Tower on the right and a branch of blossom hanging in from the top
+//! left, over a line of water along the foot.
+//!
+//! The view is drawn in perspective from an eye `EYE` metres over the
+//! water, looking along the moat to where it vanishes, just above its
+//! foreground. The cherry trees are crowns of blossom, each a ball set
+//! along the banks and seen as a disc, and the lanterns and the people are
+//! set among them the same way, nearer ones in front. Behind and below
+//! them, the wall of the moat and the trees behind stand along each bank as
+//! upright planes, each a fixed distance to the side, and the stalls stand
+//! between as boxes, so a ray through a pixel meets them in turn, nearest
+//! first, unless a crown, a lantern or a person comes before them; where it
+//! comes down on the water it shows what the ray mirrored in it meets. What
+//! holds still is worked out once for each size of the screen, and each
+//! frame only the shimmer on the water and the falling petals are drawn
+//! afresh. Nothing blinks.
 
 use std::cell::RefCell;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-
-use super::midnight_tokyo;
-use super::stone::{GOLD, GRANITE, NAVE, RUBRIC, SLATE};
-use crate::{
+use ratatui::{layout::Rect, style::Color};
+use yozakura_gallery::{
     Braille, Pixels,
-    color::{mix, rgb},
+    color::{mix, recolor, rgb},
     noise::{hash, noise, noise2},
     shape::smoothstep,
 };
+
+/// What the gallery finds it by.
+pub const TAGS: [&str; 5] = ["japan", "tokyo", "night", "spring", "cherry-blossom"];
+
+/// The mark beside the name in notrium's header: four rows of Braille dots,
+/// `#` for a dot, two dots to a character.
+pub const MARK: [&str; 4] = [
+    "#....#.....#",
+    "##...#....##",
+    "###.###..###",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes, in
+/// the order shadow, nave, apse, mortar, granite, ivory, tawny, gold,
+/// slate, sea, sand, rust and rubric: the stone as the cherry trees have it
+/// at night, a dark ground with the violet of the night sky in it, the pink
+/// of the blossom in the lights for the accents, Tokyo Tower's orange for
+/// gold, a violet blue, the green of the grass under the lamps and the red
+/// of the lanterns.
+pub const PALETTE: [Color; 13] = [
+    rgb(13, 11, 26),
+    rgb(19, 16, 36),
+    rgb(33, 28, 58),
+    rgb(72, 62, 104),
+    rgb(164, 154, 186),
+    rgb(246, 238, 248),
+    rgb(240, 168, 206),
+    rgb(250, 176, 92),
+    rgb(136, 140, 236),
+    rgb(112, 206, 150),
+    rgb(232, 206, 196),
+    rgb(232, 86, 100),
+    rgb(244, 132, 172),
+];
+
+/// The buildings notrium's Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "japanese";
+
+// The stone colours themselves. The lines behind the page are drawn in them,
+// and `ink` moves each into this place's own.
+const SHADOW: Color = rgb(18, 17, 16);
+const NAVE: Color = rgb(26, 25, 23);
+const APSE: Color = rgb(40, 38, 35);
+const MORTAR: Color = rgb(72, 69, 65);
+const GRANITE: Color = rgb(146, 141, 133);
+const IVORY: Color = rgb(214, 207, 195);
+const TAWNY: Color = rgb(178, 165, 146);
+const GOLD: Color = rgb(198, 162, 108);
+const SLATE: Color = rgb(124, 136, 150);
+const SEA: Color = rgb(124, 146, 136);
+const SAND: Color = rgb(172, 158, 134);
+const RUST: Color = rgb(168, 98, 86);
+const RUBRIC: Color = rgb(192, 124, 104);
+
+/// Each stone colour, and what it becomes here.
+const INK: [(Color, Color); 13] = [
+    (SHADOW, PALETTE[0]),
+    (NAVE, PALETTE[1]),
+    (APSE, PALETTE[2]),
+    (MORTAR, PALETTE[3]),
+    (GRANITE, PALETTE[4]),
+    (IVORY, PALETTE[5]),
+    (TAWNY, PALETTE[6]),
+    (GOLD, PALETTE[7]),
+    (SLATE, PALETTE[8]),
+    (SEA, PALETTE[9]),
+    (SAND, PALETTE[10]),
+    (RUST, PALETTE[11]),
+    (RUBRIC, PALETTE[12]),
+];
+
+/// A colour of the lines behind the page as this place has it: a colour
+/// between the stone colours keeps most of how far it lies from the
+/// nearest.
+fn ink(color: Color) -> Color {
+    recolor(color, &INK)
+}
 
 /// The night sky: deep violet overhead, paler where the city's light lies
 /// on the haze along the horizon, and a few stars.
@@ -720,9 +803,9 @@ impl View {
     /// two decks white with light and its antenna banded.
     fn tower(&self, x: f64, y: f64, dx: f64, height: f64) -> Option<Color> {
         let (u, v) = (dx * CITY / self.focal / TOWER, height / TOWER);
-        let reach = midnight_tokyo::reach(v)?;
+        let reach = reach(v)?;
         let pixel = CITY / self.focal / TOWER;
-        if u.abs() > reach + 0.5 * pixel || midnight_tokyo::arch(u, v) {
+        if u.abs() > reach + 0.5 * pixel || arch(u, v) {
             return None;
         }
         let glow = mix(GILT, FLAME, v.powf(0.6) as f32);
@@ -801,14 +884,40 @@ impl View {
     }
 }
 
-/// Paints the view along the moat over the whole of `area`, its foreground
-/// beginning a little below `horizon` rows down.
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
-    if area.width < 24 || area.height < 6 {
-        return;
+/// How far Tokyo Tower reaches to either side of its middle at `v` of its
+/// height up, as a fraction of its height: the splayed legs and the
+/// trunk, the main deck, the top deck and the antenna. It is the tower of
+/// `midnight-tokyo.rs`, so that it stands the same in both.
+fn reach(v: f64) -> Option<f64> {
+    if !(0.0..=1.0).contains(&v) {
+        return None;
     }
-    let horizon = horizon.min(area.height - 1);
-    let view = View::new(area.width, area.height, horizon, clock);
+    Some(if v > 0.765 {
+        0.009 * (1.0 - v) / 0.235
+    } else if v >= 0.735 {
+        0.026
+    } else if (0.425..=0.48).contains(&v) {
+        0.062
+    } else {
+        0.122 * (1.0 - v / 0.985).powf(1.75)
+    })
+}
+
+/// Whether `u`, `v` of the tower falls in the arch between its legs.
+fn arch(u: f64, v: f64) -> bool {
+    v < 0.15 * (1.0 - (u / 0.094).powi(2)).max(0.0).sqrt()
+}
+
+/// The view along the moat, `width` pixels across and `rows` down, two to
+/// a cell, its foreground beginning a little below `horizon` pixels down,
+/// at `seconds` on the clock.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+    let area = Rect::new(0, 0, width, rows / 2);
+    if area.width < 24 || area.height < 6 {
+        return Pixels::new(width, rows, PALETTE[1]);
+    }
+    let horizon = (horizon / 2).min(area.height - 1);
+    let view = View::new(area.width, area.height, horizon, seconds);
     let (width, rows) = (usize::from(area.width), 2 * usize::from(area.height));
     let key = (area.width, area.height, horizon);
     let place = |i: usize| ((i % width) as f64, (i / width) as f64);
@@ -851,28 +960,29 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
         Some(pixels)
     });
     let Some(colors) = painted else {
-        return;
+        return Pixels::new(area.width, 2 * area.height, PALETTE[1]);
     };
     let mut pixels = Pixels::from_fn(area.width, 2 * area.height, |x, row| {
         colors[row as usize * width + x as usize]
     });
     view.petals(&mut pixels);
-    pixels.render(area, buf);
+    pixels
 }
 
-/// The sketch: Tokyo Tower on the right, a branch of
-/// blossom hanging in from the top left, and a line of water along the
-/// foot, drawn in Braille dots.
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
+/// The lines behind the page, `width` cells across and `height` down:
+/// Tokyo Tower on the right, a branch of blossom hanging in from the top
+/// left, and a line of water along the foot, drawn in Braille dots.
+pub fn page(width: u16, height: u16, _seconds: f64) -> Braille {
+    let area = Rect::new(0, 0, width, height);
     if area.width < 24 || area.height < 8 {
-        return;
+        return Braille::new(width, height);
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     let water = high - 3.0;
     let mut canvas = Braille::new(area.width, area.height);
     let size = (high * 0.72).min(wide * 0.6);
     let middle = (wide - size * 0.13 - 6.0).floor() + 0.5;
-    let steel = mix(NAVE, GOLD, 0.3);
+    let steel = ink(mix(NAVE, GOLD, 0.3));
     canvas.outline(
         (middle - size * 0.13, water - size - 1.0),
         (middle + size * 0.13, water),
@@ -881,14 +991,13 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
                 (f64::from(x) + 0.5 - middle) / size,
                 (water - f64::from(y) - 0.5) / size,
             );
-            let reach = midnight_tokyo::reach(v)?;
-            (u.abs() <= reach.max(0.5 / size) && !midnight_tokyo::arch(u, v))
-                .then_some((steel, false))
+            let reach = reach(v)?;
+            (u.abs() <= reach.max(0.5 / size) && !arch(u, v)).then_some((steel, false))
         },
     );
     // The branch, and the twigs off it, as fractions of the area.
-    let bark = mix(NAVE, GRANITE, 0.22);
-    let pink = mix(NAVE, RUBRIC, 0.36);
+    let bark = ink(mix(NAVE, GRANITE, 0.22));
+    let pink = ink(mix(NAVE, RUBRIC, 0.36));
     let point = |(a, b): (f64, f64)| ((a * wide) as i32, (b * high.min(wide * 0.5)) as i32);
     let branch = [
         (0.0, 0.05),
@@ -932,12 +1041,12 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
         }
     }
     // The water: a broken line of dots along the foot.
-    let line = mix(NAVE, SLATE, 0.3);
+    let line = ink(mix(NAVE, SLATE, 0.3));
     let y = water.ceil() as i32 + 1;
     for x in 0..wide as i32 {
         if hash(i64::from(x / 3), 0, 141) < 0.55 {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(area, buf);
+    canvas
 }

@@ -2,7 +2,7 @@
 name = "yozakura-gallery"
 version = "0.1.0"
 edition = "2024"
-description = "A gallery of scenes and themes that move in the terminal, the tools they are drawn with as ratatui widgets, and an app to search and watch them"
+description = "A gallery of themes that move in the terminal, each a scene in one Rust file, with the tools they are drawn with as ratatui widgets and an app to search and watch them"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/tunapeanuts/yozakura-gallery"
@@ -26,7 +26,7 @@ required-features = ["cli"]
 [features]
 default = ["cli"]
 # The `yozakura-gallery` app, and the terminal it needs. A program that only
-# draws the scenes can leave it out.
+# draws with the tools can leave it out.
 cli = ["dep:crossterm", "dep:time", "ratatui/crossterm"]
 
 [dependencies]

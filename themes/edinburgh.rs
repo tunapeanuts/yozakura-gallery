@@ -1,37 +1,120 @@
-//! Edinburgh just after sunset. The panorama looks west over the roofs of the
-//! town from a hill at dusk, in the blue hour: the castle lit gold in the
-//! middle, its buildings stepping along the top of its dark crag, the
-//! floodlights catching the rock below the walls; the clock tower of the
-//! station hotel lit gold on the right, its clock face glowing and, where there
-//! is room, showing the time; a Gothic monument dark on the far right, and on
-//! the left a domed bank lit gold and a slender spire; long thin clouds dark
-//! across a sky fading from deep blue overhead to a warm glow along the hills;
-//! and the roofs of the town crowding below, the slate catching the last of the
-//! sky, the chimney stacks thick with pots, the windows lit and the streets
-//! between glowing. The sketch has the castle on its rock along the foot on the
-//! left and the clock tower on the right, in faint lines.
+//! Edinburgh Castle above the roofs of the town after sunset. The castle
+//! stands lit gold on its crag in the blue hour, and the clock on the tower
+//! shows the time of day.
 //!
-//! The view is a picture laid out in units of its own height, its middle across
-//! the middle of the screen, scaled so that the roofs in front of the castle's
-//! crag meet the foreground, which a list may cover; the castle and its crag
-//! are drawn bigger than the rest, so that they hold the middle of the view.
-//! What holds still is worked out once for each size of the screen; each frame
-//! only the sky, the flag and the clock are drawn afresh. Nothing blinks: the
-//! clouds drift too slowly to see them move, the flag stirs, and the clock
-//! shows the time of day the scene's clock gives, read as seconds since
-//! midnight.
+//! See it with `yozakura-gallery edinburgh`. notrium comes with it as one
+//! of its own themes.
+//!
+//! The panorama looks west over the roofs of the town from a hill at dusk,
+//! in the blue hour: the castle lit gold in the middle, its buildings
+//! stepping along the top of its dark crag, the floodlights catching the
+//! rock below the walls; the clock tower of the station hotel lit gold on
+//! the right, its clock face glowing and, where there is room, showing the
+//! time; a Gothic monument dark on the far right, and on the left a domed
+//! bank lit gold and a slender spire; long thin clouds dark across a sky
+//! fading from deep blue overhead to a warm glow along the hills; and the
+//! roofs of the town crowding below, the slate catching the last of the
+//! sky, the chimney stacks thick with pots, the windows lit and the streets
+//! between glowing. The lines behind the page have the castle on its rock
+//! along the foot on the left and the clock tower on the right.
+//!
+//! The view is a picture laid out in units of its own height, its middle
+//! across the middle of the screen, scaled so that the roofs in front of
+//! the castle's crag meet the foreground, which a list may cover; the
+//! castle and its crag are drawn bigger than the rest, so that they hold
+//! the middle of the view. What holds still is worked out once for each
+//! size of the screen; each frame only the sky, the flag and the clock are
+//! drawn afresh. Nothing blinks: the clouds drift too slowly to see them
+//! move, the flag stirs, and the clock shows the time of day the scene's
+//! clock gives, read as seconds since midnight.
 
 use std::{cell::RefCell, f64::consts::TAU};
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-
-use super::stone::{GOLD, GRANITE, NAVE, SAND, SLATE};
-use crate::{
+use ratatui::{layout::Rect, style::Color};
+use yozakura_gallery::{
     Braille, Pixels,
-    color::{mix, rgb},
+    color::{mix, recolor, rgb},
     noise::{hash, noise},
     shape::{profile, smoothstep},
 };
+
+/// What the gallery finds it by.
+pub const TAGS: [&str; 5] = ["europe", "scotland", "evening", "castle", "town"];
+
+/// The mark beside the name in notrium's header: four rows of Braille dots,
+/// `#` for a dot, two dots to a character.
+pub const MARK: [&str; 4] = [
+    "......#.....",
+    "..#.#####.#.",
+    ".##########.",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes, in
+/// the order shadow, nave, apse, mortar, granite, ivory, tawny, gold,
+/// slate, sea, sand, rust and rubric: the stone as Edinburgh has it, a dark
+/// ground with the blue of the late evening in it, honey sandstone for the
+/// accents, the low sun for gold, the saltire's blue and the green of the
+/// gardens, muted.
+pub const PALETTE: [Color; 13] = [
+    rgb(15, 17, 21),
+    rgb(21, 24, 30),
+    rgb(34, 38, 46),
+    rgb(74, 80, 92),
+    rgb(158, 151, 140),
+    rgb(232, 224, 206),
+    rgb(204, 168, 116),
+    rgb(230, 184, 104),
+    rgb(116, 144, 180),
+    rgb(118, 160, 118),
+    rgb(198, 168, 126),
+    rgb(184, 88, 74),
+    rgb(202, 114, 98),
+];
+
+/// The buildings notrium's Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "european";
+
+// The stone colours themselves. The lines behind the page are drawn in them,
+// and `ink` moves each into this place's own.
+const SHADOW: Color = rgb(18, 17, 16);
+const NAVE: Color = rgb(26, 25, 23);
+const APSE: Color = rgb(40, 38, 35);
+const MORTAR: Color = rgb(72, 69, 65);
+const GRANITE: Color = rgb(146, 141, 133);
+const IVORY: Color = rgb(214, 207, 195);
+const TAWNY: Color = rgb(178, 165, 146);
+const GOLD: Color = rgb(198, 162, 108);
+const SLATE: Color = rgb(124, 136, 150);
+const SEA: Color = rgb(124, 146, 136);
+const SAND: Color = rgb(172, 158, 134);
+const RUST: Color = rgb(168, 98, 86);
+const RUBRIC: Color = rgb(192, 124, 104);
+
+/// Each stone colour, and what it becomes here.
+const INK: [(Color, Color); 13] = [
+    (SHADOW, PALETTE[0]),
+    (NAVE, PALETTE[1]),
+    (APSE, PALETTE[2]),
+    (MORTAR, PALETTE[3]),
+    (GRANITE, PALETTE[4]),
+    (IVORY, PALETTE[5]),
+    (TAWNY, PALETTE[6]),
+    (GOLD, PALETTE[7]),
+    (SLATE, PALETTE[8]),
+    (SEA, PALETTE[9]),
+    (SAND, PALETTE[10]),
+    (RUST, PALETTE[11]),
+    (RUBRIC, PALETTE[12]),
+];
+
+/// A colour of the lines behind the page as this place has it: a colour
+/// between the stone colours keeps most of how far it lies from the
+/// nearest.
+fn ink(color: Color) -> Color {
+    recolor(color, &INK)
+}
 
 /// The sky at dusk, from overhead down to the glow along the hills, and
 /// its clouds, dark, their undersides lit low down.
@@ -1183,14 +1266,17 @@ impl View {
     }
 }
 
-/// Paints the view over the whole of `area`, its foreground beginning a
-/// little below `horizon` rows down.
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
+/// The view, `width` pixels across and `rows` down, two to a cell, its
+/// foreground beginning a little below `horizon` pixels down, at `seconds`
+/// on the clock: seconds since midnight, as the clock on the tower reads
+/// them.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+    let area = Rect::new(0, 0, width, rows / 2);
     if area.width < 24 || area.height < 6 {
-        return;
+        return Pixels::new(width, rows, PALETTE[1]);
     }
-    let horizon = horizon.min(area.height - 1);
-    let view = View::new(area.width, area.height, horizon, clock);
+    let horizon = (horizon / 2).min(area.height - 1);
+    let view = View::new(area.width, area.height, horizon, seconds);
     let (width, rows) = (usize::from(area.width), 2 * usize::from(area.height));
     let key = (area.width, area.height, horizon);
     let place = |i: usize| ((i % width) as f64, (i / width) as f64);
@@ -1230,15 +1316,15 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
     Pixels::from_fn(area.width, 2 * area.height, |x, row| {
         pixels[row as usize * width + x as usize]
     })
-    .render(area, buf);
 }
 
-/// The sketch: the castle on its crag along the foot on
-/// the left and the clock tower on the right, each drawn as its outline in
-/// Braille dots, the flag stirring.
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
+/// The lines behind the page, `width` cells across and `height` down: the
+/// castle on its crag along the foot on the left and the clock tower on the
+/// right, each drawn as its outline in Braille dots, the flag stirring.
+pub fn page(width: u16, height: u16, seconds: f64) -> Braille {
+    let area = Rect::new(0, 0, width, height);
     if area.width < 24 || area.height < 8 {
-        return;
+        return Braille::new(width, height);
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     // The crag's foot just below the area, where text seldom reaches.
@@ -1255,13 +1341,13 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
         unit: tower_unit,
         top: high - 0.58 * tower_unit,
     };
-    let time = time_of_day(clock);
+    let time = time_of_day(seconds);
     let mut canvas = Braille::new(area.width, area.height);
     // Clock and flag are filled; the rest is outlined.
     let faint = |part: Option<Part>| {
         part.map(|part| {
             let filled = matches!(part, Part::Face | Part::Hand | Part::Flag(_));
-            (part.faint(), filled)
+            (ink(part.faint()), filled)
         })
     };
     canvas.outline(
@@ -1272,7 +1358,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
                 &castle_place,
                 f64::from(x) + 0.5,
                 f64::from(y) + 0.5,
-                clock,
+                seconds,
             ))
         },
     );
@@ -1291,7 +1377,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64) {
             ))
         },
     );
-    canvas.render(area, buf);
+    canvas
 }
 
 #[cfg(test)]
