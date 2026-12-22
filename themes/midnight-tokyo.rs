@@ -1,35 +1,119 @@
-//! Tokyo at midnight. The panorama looks out from high in a tower in Roppongi:
-//! Tokyo Tower in its orange lights on the left, its top above the horizon and
-//! its foot among the dark trees of the park, the city spread out below in rows
-//! of office towers with their windows lit here and there and red lights on
+//! Tokyo Tower among the lights of the city at midnight. It is seen from
+//! high in a tower, with the lights of the expressway running in below and
+//! the bay beyond.
+//!
+//! See it with `yozakura-gallery midnight-tokyo`. notrium comes with it as
+//! one of its own themes.
+//!
+//! The panorama looks out from high in a tower in Roppongi: Tokyo Tower in
+//! its orange lights on the left, its top above the horizon and its foot
+//! among the dark trees of the park, the city spread out below in rows of
+//! office towers with their windows lit here and there and red lights on
 //! their roofs, an elevated expressway running in from the right with its
-//! streams of headlights and tail lights, the bay beyond with the suspension
-//! bridge strung in white lights, the Skytree far off on the right, and a
-//! crescent moon over the glow the city throws on the haze. The sketch has
-//! Tokyo Tower on the right and a row of office towers on the left, in faint
-//! lines.
+//! streams of headlights and tail lights, the bay beyond with the
+//! suspension bridge strung in white lights, the Skytree far off on the
+//! right, and a crescent moon over the glow the city throws on the haze.
+//! The lines behind the page have Tokyo Tower on the right and a row of
+//! office towers on the left.
 //!
 //! The city is laid out in metres from the eye, which stands 250 m up, with
 //! depth counted in the tower's distance, and seen in perspective: the
-//! buildings stand in rows across the view, each pixel is tested against the
-//! rows from the nearest back, and the first face it meets, front, side or
-//! roof, gives its colour. Like Venice's, the view is laid half a cell at a
-//! time. The cars run along the expressway, the clouds drift, the water
-//! shimmers, and the red lights on the roofs swell and fade together, slowly.
-//! What holds still is worked out once for each size of the screen and kept;
-//! only what moves is worked out again each frame.
+//! buildings stand in rows across the view, each pixel is tested against
+//! the rows from the nearest back, and the first face it meets, front, side
+//! or roof, gives its colour. Like Venice's, the view is laid half a cell
+//! at a time. The cars run along the expressway, the clouds drift, the
+//! water shimmers, and the red lights on the roofs swell and fade together,
+//! slowly. What holds still is worked out once for each size of the screen
+//! and kept; only what moves is worked out again each frame.
 
 use std::{cell::RefCell, f64::consts::PI};
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-
-use super::stone::{GRANITE, NAVE, TAWNY};
-use crate::{
+use ratatui::{layout::Rect, style::Color};
+use yozakura_gallery::{
     Braille, Pixels,
-    color::{mix, rgb},
+    color::{mix, recolor, rgb},
     noise::{hash, noise, noise2},
     shape::smoothstep,
 };
+
+/// What the gallery finds it by.
+pub const TAGS: [&str; 5] = ["japan", "tokyo", "night", "city", "tower"];
+
+/// The mark beside the name in notrium's header: four rows of Braille dots,
+/// `#` for a dot, two dots to a character.
+pub const MARK: [&str; 4] = [
+    "..#.........",
+    "..#......#..",
+    ".###..##.##.",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes, in
+/// the order shadow, nave, apse, mortar, granite, ivory, tawny, gold,
+/// slate, sea, sand, rust and rubric: the stone as Tokyo has it at
+/// midnight, a dark ground with the indigo of the night sky in it, the
+/// orange of Tokyo Tower's lights for the accents, lamplight for gold, cold
+/// office light for the blues and the red of the lights on the roofs, a
+/// little toward pink.
+pub const PALETTE: [Color; 13] = [
+    rgb(10, 11, 20),
+    rgb(14, 16, 28),
+    rgb(27, 29, 48),
+    rgb(64, 66, 98),
+    rgb(156, 154, 174),
+    rgb(236, 232, 242),
+    rgb(240, 144, 78),
+    rgb(248, 198, 112),
+    rgb(122, 150, 226),
+    rgb(98, 192, 206),
+    rgb(222, 192, 162),
+    rgb(214, 72, 88),
+    rgb(236, 110, 134),
+];
+
+/// The buildings notrium's Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "japanese";
+
+// The stone colours themselves. The lines behind the page are drawn in them,
+// and `ink` moves each into this place's own.
+const SHADOW: Color = rgb(18, 17, 16);
+const NAVE: Color = rgb(26, 25, 23);
+const APSE: Color = rgb(40, 38, 35);
+const MORTAR: Color = rgb(72, 69, 65);
+const GRANITE: Color = rgb(146, 141, 133);
+const IVORY: Color = rgb(214, 207, 195);
+const TAWNY: Color = rgb(178, 165, 146);
+const GOLD: Color = rgb(198, 162, 108);
+const SLATE: Color = rgb(124, 136, 150);
+const SEA: Color = rgb(124, 146, 136);
+const SAND: Color = rgb(172, 158, 134);
+const RUST: Color = rgb(168, 98, 86);
+const RUBRIC: Color = rgb(192, 124, 104);
+
+/// Each stone colour, and what it becomes here.
+const INK: [(Color, Color); 13] = [
+    (SHADOW, PALETTE[0]),
+    (NAVE, PALETTE[1]),
+    (APSE, PALETTE[2]),
+    (MORTAR, PALETTE[3]),
+    (GRANITE, PALETTE[4]),
+    (IVORY, PALETTE[5]),
+    (TAWNY, PALETTE[6]),
+    (GOLD, PALETTE[7]),
+    (SLATE, PALETTE[8]),
+    (SEA, PALETTE[9]),
+    (SAND, PALETTE[10]),
+    (RUST, PALETTE[11]),
+    (RUBRIC, PALETTE[12]),
+];
+
+/// A colour of the lines behind the page as this place has it: a colour
+/// between the stone colours keeps most of how far it lies from the
+/// nearest.
+fn ink(color: Color) -> Color {
+    recolor(color, &INK)
+}
 
 /// The night sky: near black overhead, indigo lower down, and the dull
 /// rose the city's light throws on the haze along the horizon.
@@ -113,7 +197,7 @@ fn part(bits: u64, n: u32) -> f64 {
 /// How far Tokyo Tower reaches to either side of its middle at `v` of its
 /// height up, as a fraction of its height: the splayed legs and the
 /// trunk, the main deck, the top deck and the antenna.
-pub(super) fn reach(v: f64) -> Option<f64> {
+fn reach(v: f64) -> Option<f64> {
     if !(0.0..=1.0).contains(&v) {
         return None;
     }
@@ -129,7 +213,7 @@ pub(super) fn reach(v: f64) -> Option<f64> {
 }
 
 /// Whether `u`, `v` of the tower falls in the arch between its legs.
-pub(super) fn arch(u: f64, v: f64) -> bool {
+fn arch(u: f64, v: f64) -> bool {
     v < 0.15 * (1.0 - (u / 0.094).powi(2)).max(0.0).sqrt()
 }
 
@@ -804,12 +888,15 @@ impl View {
     }
 }
 
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
+/// The whole view, `width` pixels across and `rows` down, two to a cell,
+/// its horizon `horizon` pixels down, at `seconds` on the clock.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+    let area = Rect::new(0, 0, width, rows / 2);
     if area.width < 24 || area.height < 6 {
-        return;
+        return Pixels::new(width, rows, PALETTE[1]);
     }
-    let horizon = horizon.min(area.height - 1);
-    let view = View::new(area.width, horizon, clock);
+    let horizon = (horizon / 2).min(area.height - 1);
+    let view = View::new(area.width, horizon, seconds);
     let key = (area.width, area.height, horizon);
     LAID.with_borrow_mut(|laid| {
         if laid.as_ref().is_none_or(|(at, _)| *at != key) {
@@ -820,29 +907,31 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
             *laid = Some((key, paints));
         }
         let Some((_, paints)) = laid.as_ref() else {
-            return;
+            return Pixels::new(width, rows, PALETTE[1]);
         };
         let at = |x: i32, row: i32| {
             let paint = paints[row as usize * usize::from(area.width) + x as usize];
             view.resolve(paint, f64::from(x) + 0.5, f64::from(row) + 0.5)
         };
-        Pixels::from_fn(area.width, 2 * area.height, at).render(area, buf);
-    });
+        Pixels::from_fn(area.width, 2 * area.height, at)
+    })
 }
 
-/// The sketch: Tokyo Tower on the right and a row of
-/// office towers on the left with a few windows lit, standing on a line of
-/// street lamps along the foot, each drawn as its outline in Braille dots.
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
+/// The lines behind the page, `width` cells across and `height` down:
+/// Tokyo Tower on the right and a row of office towers on the left with a
+/// few windows lit, standing on a line of street lamps along the foot, each
+/// drawn as its outline in Braille dots.
+pub fn page(width: u16, height: u16, _seconds: f64) -> Braille {
+    let area = Rect::new(0, 0, width, height);
     if area.width < 24 || area.height < 8 {
-        return;
+        return Braille::new(width, height);
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     let ground = high - 3.0;
     let size = (high * 0.8).min(wide * 0.62);
     let middle = (wide - size * 0.13 - 4.0).floor() + 0.5;
     let mut canvas = Braille::new(area.width, area.height);
-    let steel = mix(NAVE, TAWNY, 0.3);
+    let steel = ink(mix(NAVE, TAWNY, 0.3));
     canvas.outline(
         (middle - size * 0.13, ground - size - 1.0),
         (middle + size * 0.13, ground),
@@ -856,8 +945,8 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
         },
     );
     // Office towers, as fractions of the width and of the tower's height.
-    let block = mix(NAVE, GRANITE, 0.24);
-    let window = mix(NAVE, GRANITE, 0.34);
+    let block = ink(mix(NAVE, GRANITE, 0.24));
+    let window = ink(mix(NAVE, GRANITE, 0.34));
     for (from, to, tall) in [
         (0.03, 0.11, 0.42),
         (0.12, 0.18, 0.28),
@@ -877,12 +966,12 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
         });
     }
     // The street: a broken line of lamps along the foot.
-    let line = mix(NAVE, TAWNY, 0.22);
+    let line = ink(mix(NAVE, TAWNY, 0.22));
     let y = ground.ceil() as i32 + 1;
     for x in 0..wide as i32 {
         if hash(i64::from(x / 3), 0, 91) < 0.55 {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(area, buf);
+    canvas
 }

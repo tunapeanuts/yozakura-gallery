@@ -1,30 +1,112 @@
-//! Venice under thin cloud. The panorama looks down the Grand Canal on a fair
-//! day under thin high cloud: the palaces of both banks drawing together toward
-//! its mouth, where the great dome of the Salute rises white against the sky
-//! with its lesser dome and two bell towers, the customs house's tower and
-//! golden ball on the point beside it, and the green water between, with a
-//! water taxi drawing its wake, a vaporetto, a gondola and the striped mooring
-//! poles. The sketch has the Salute on the right and a gondola on the left,
-//! standing on the water, in faint lines.
+//! The Grand Canal in Venice under thin cloud. It looks down the canal to
+//! the dome of the Salute, with boats on the green water.
 //!
-//! The banks are seen in perspective: a palace's front at a given depth down
-//! the canal lies along a line from the point where the banks meet, so each
-//! pixel of it is found from its depth and height directly. Like Edinburgh's,
-//! the view is laid half a cell at a time. Nothing blinks: the clouds drift too
-//! slowly to see them move, the light on the water slides slowly, and the flag
-//! stirs.
+//! See it with `yozakura-gallery venice`. notrium comes with it as one of
+//! its own themes.
+//!
+//! The panorama looks down the Grand Canal on a fair day under thin high
+//! cloud: the palaces of both banks drawing together toward its mouth,
+//! where the great dome of the Salute rises white against the sky with its
+//! lesser dome and two bell towers, the customs house's tower and golden
+//! ball on the point beside it, and the green water between, with a water
+//! taxi drawing its wake, a vaporetto, a gondola and the striped mooring
+//! poles. The lines behind the page have the Salute on the right and a
+//! gondola on the left, standing on the water.
+//!
+//! The banks are seen in perspective: a palace's front at a given depth
+//! down the canal lies along a line from the point where the banks meet, so
+//! each pixel of it is found from its depth and height directly. Like
+//! Edinburgh's, the view is laid half a cell at a time. Nothing blinks: the
+//! clouds drift too slowly to see them move, the light on the water slides
+//! slowly, and the flag stirs.
 
 use std::f64::consts::PI;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-
-use super::stone::{GOLD, GRANITE, IVORY, NAVE, SEA, SLATE};
-use crate::{
+use ratatui::{layout::Rect, style::Color};
+use yozakura_gallery::{
     Braille, Pixels,
-    color::{mix, rgb},
+    color::{mix, recolor, rgb},
     noise::hash,
     shape::smoothstep,
 };
+
+/// What the gallery finds it by.
+pub const TAGS: [&str; 5] = ["europe", "italy", "day", "canal", "cloud"];
+
+/// The mark beside the name in notrium's header: four rows of Braille dots,
+/// `#` for a dot, two dots to a character.
+pub const MARK: [&str; 4] = [
+    "....#.......",
+    "...###...#..",
+    "..#####.###.",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes, in
+/// the order shadow, nave, apse, mortar, granite, ivory, tawny, gold,
+/// slate, sea, sand, rust and rubric: the stone as Venice has it, a dark
+/// ground with the green of the lagoon in it, terracotta for the accents,
+/// gilding for gold, the sky's blue, the canal's green and Venetian red, a
+/// little softened.
+pub const PALETTE: [Color; 13] = [
+    rgb(14, 19, 22),
+    rgb(19, 26, 30),
+    rgb(31, 41, 46),
+    rgb(68, 84, 90),
+    rgb(152, 156, 150),
+    rgb(236, 228, 212),
+    rgb(214, 164, 118),
+    rgb(230, 186, 98),
+    rgb(110, 152, 184),
+    rgb(96, 172, 160),
+    rgb(214, 182, 136),
+    rgb(190, 86, 66),
+    rgb(204, 112, 90),
+];
+
+/// The buildings notrium's Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "european";
+
+// The stone colours themselves. The lines behind the page are drawn in them,
+// and `ink` moves each into this place's own.
+const SHADOW: Color = rgb(18, 17, 16);
+const NAVE: Color = rgb(26, 25, 23);
+const APSE: Color = rgb(40, 38, 35);
+const MORTAR: Color = rgb(72, 69, 65);
+const GRANITE: Color = rgb(146, 141, 133);
+const IVORY: Color = rgb(214, 207, 195);
+const TAWNY: Color = rgb(178, 165, 146);
+const GOLD: Color = rgb(198, 162, 108);
+const SLATE: Color = rgb(124, 136, 150);
+const SEA: Color = rgb(124, 146, 136);
+const SAND: Color = rgb(172, 158, 134);
+const RUST: Color = rgb(168, 98, 86);
+const RUBRIC: Color = rgb(192, 124, 104);
+
+/// Each stone colour, and what it becomes here.
+const INK: [(Color, Color); 13] = [
+    (SHADOW, PALETTE[0]),
+    (NAVE, PALETTE[1]),
+    (APSE, PALETTE[2]),
+    (MORTAR, PALETTE[3]),
+    (GRANITE, PALETTE[4]),
+    (IVORY, PALETTE[5]),
+    (TAWNY, PALETTE[6]),
+    (GOLD, PALETTE[7]),
+    (SLATE, PALETTE[8]),
+    (SEA, PALETTE[9]),
+    (SAND, PALETTE[10]),
+    (RUST, PALETTE[11]),
+    (RUBRIC, PALETTE[12]),
+];
+
+/// A colour of the lines behind the page as this place has it: a colour
+/// between the stone colours keeps most of how far it lies from the
+/// nearest.
+fn ink(color: Color) -> Color {
+    recolor(color, &INK)
+}
 
 // The sky of a fair day with high thin cloud in it: a soft blue overhead,
 // pale grey along the water, and heaped clouds, white going grey beneath.
@@ -936,25 +1018,28 @@ fn gondola(u: f64, v: f64, least: f64) -> Option<Part> {
     ((0.0..=1.0).contains(&along) && off < 0.012_f64.max(least)).then_some(Part::Oar)
 }
 
-/// Paints the view down the canal over the whole of `area`, `horizon` rows
-/// of it above the water far off.
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
+/// The view down the canal, `width` pixels across and `rows` down, two to
+/// a cell, `horizon` pixels of it above the water far off, at `seconds` on
+/// the clock.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+    let area = Rect::new(0, 0, width, rows / 2);
     if area.width < 24 || area.height < 6 {
-        return;
+        return Pixels::new(width, rows, PALETTE[1]);
     }
-    let view = View::new(area.width, area.height, horizon.min(area.height - 1), clock);
+    let horizon = (horizon / 2).min(area.height - 1);
+    let view = View::new(area.width, area.height, horizon, seconds);
     Pixels::from_fn(area.width, 2 * area.height, |x, row| {
         view.pixel(f64::from(x), f64::from(row))
     })
-    .render(area, buf);
 }
 
-/// The sketch: the Salute on the right and a gondola on
-/// the left, standing on a line of water along the foot, each drawn as its
-/// outline in Braille dots.
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
+/// The lines behind the page, `width` cells across and `height` down: the
+/// Salute on the right and a gondola on the left, standing on a line of
+/// water along the foot, each drawn as its outline in Braille dots.
+pub fn page(width: u16, height: u16, _seconds: f64) -> Braille {
+    let area = Rect::new(0, 0, width, height);
     if area.width < 24 || area.height < 8 {
-        return;
+        return Braille::new(width, height);
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     let water = high - 3.0;
@@ -968,7 +1053,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
     let faint = |part: Option<Part>| {
         part.map(|part| {
             let thin = !matches!(part, Part::Stone(_) | Part::Lead(_) | Part::Opening);
-            (part.faint(), thin)
+            (ink(part.faint()), thin)
         })
     };
     canvas.outline(
@@ -993,12 +1078,12 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
         },
     );
     // The water: a broken line of dots along the foot.
-    let line = mix(NAVE, SEA, 0.3);
+    let line = ink(mix(NAVE, SEA, 0.3));
     let y = water.ceil() as i32 + 1;
     for x in 0..wide as i32 {
         if hash(i64::from(x / 3), 0, 91) < 0.55 {
             canvas.dot(x, y, line);
         }
     }
-    canvas.render(area, buf);
+    canvas
 }

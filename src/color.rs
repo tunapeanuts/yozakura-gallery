@@ -1,7 +1,7 @@
 //! Colours: naming them, mixing them, and moving a whole drawing into
 //! another palette.
 //!
-//! The scenes are drawn in 24-bit colour, and nearly every colour in them
+//! The themes are drawn in 24-bit colour, and nearly every colour in them
 //! is a mix of two others: the sky between its zenith and its horizon, a
 //! wall fading into the haze with distance, a window glowing onto the
 //! street. [`mix`] does all of these.
@@ -117,9 +117,10 @@ pub fn mix(a: Color, b: Color, t: f32) -> Color {
 /// quarters of how far it lay from it, so the shades between the colours of
 /// the palette move with them.
 ///
-/// The sketches use this to draw every place once, in one palette of
-/// stone, and still show each place in its own colours. Colours that are
-/// not RGB, and pairs that are not RGB on both sides, are left as they are.
+/// The themes here work out the lines behind the page in one palette of
+/// stone and move them with this into each place's own colours. Colours
+/// that are not RGB, and pairs that are not RGB on both sides, are left as
+/// they are.
 ///
 /// ```
 /// use yozakura_gallery::color::{recolor, rgb};

@@ -1,35 +1,118 @@
-//! Mount Fuji on a spring morning. The panorama looks out from the hill of
-//! Arakurayama Sengen Park on a clear spring morning: Fuji under its snow in
-//! the middle, a bank of cloud lying low on the left, the town of Fujiyoshida
-//! spread pale over the plain at its foot beyond a belt of woods, cherry trees
-//! in full bloom on the slope below, and on the right the five-storied pagoda,
-//! vermilion and white under roofs of copper gone green, with cedars dark
-//! behind it. The sketch has the pagoda on the right and Fuji on the left in
-//! faint lines, over a drift of blossom along the foot.
+//! Mount Fuji beyond cherry trees in bloom on a spring morning. Its snow
+//! shines over the town at its foot, and petals drift down from the trees.
 //!
-//! The view is laid out as a picture `ASPECT` times wider than it is tall, `a`
-//! across it from 0 at the left to 1 at the right and `b` down it from 0 at the
-//! top to 1 at the foot, scaled so that its foreground, which a list may cover,
-//! begins a little below the plain at Fuji's foot, with Fuji's summit over the
-//! middle of the screen. The pagoda has coordinates of its own, `s` across from
-//! its middle and `v` down from the tip of its spire, both in the picture's
-//! heights, so that it keeps near the right edge on a wide screen. Like
-//! Dubrovnik's, the view is laid half a cell at a time. What holds still is
-//! worked out once for each size of the screen, and each frame only the cloud
-//! and the petals are drawn afresh. Nothing blinks: petals drift down from the
-//! trees and the cloud changes its shape slowly.
+//! See it with `yozakura-gallery mount-fuji`. notrium comes with it as one
+//! of its own themes.
+//!
+//! The panorama looks out from the hill of Arakurayama Sengen Park on a
+//! clear spring morning: Fuji under its snow in the middle, a bank of cloud
+//! lying low on the left, the town of Fujiyoshida spread pale over the
+//! plain at its foot beyond a belt of woods, cherry trees in full bloom on
+//! the slope below, and on the right the five-storied pagoda, vermilion and
+//! white under roofs of copper gone green, with cedars dark behind it. The
+//! lines behind the page have the pagoda on the right and Fuji on the left,
+//! over a drift of blossom along the foot.
+//!
+//! The view is laid out as a picture `ASPECT` times wider than it is tall,
+//! `a` across it from 0 at the left to 1 at the right and `b` down it from
+//! 0 at the top to 1 at the foot, scaled so that its foreground, which a
+//! list may cover, begins a little below the plain at Fuji's foot, with
+//! Fuji's summit over the middle of the screen. The pagoda has coordinates
+//! of its own, `s` across from its middle and `v` down from the tip of its
+//! spire, both in the picture's heights, so that it keeps near the right
+//! edge on a wide screen. Like Dubrovnik's, the view is laid half a cell at
+//! a time. What holds still is worked out once for each size of the screen,
+//! and each frame only the cloud and the petals are drawn afresh. Nothing
+//! blinks: petals drift down from the trees and the cloud changes its shape
+//! slowly.
 
 use std::cell::RefCell;
 
-use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-
-use super::stone::{GRANITE, IVORY, NAVE, RUBRIC, RUST};
-use crate::{
+use ratatui::{layout::Rect, style::Color};
+use yozakura_gallery::{
     Braille, Pixels,
-    color::{mix, rgb},
+    color::{mix, recolor, rgb},
     noise::{hash, noise, noise2},
     shape::{profile, smoothstep},
 };
+
+/// What the gallery finds it by.
+pub const TAGS: [&str; 5] = ["japan", "morning", "spring", "mountain", "cherry-blossom"];
+
+/// The mark beside the name in notrium's header: four rows of Braille dots,
+/// `#` for a dot, two dots to a character.
+pub const MARK: [&str; 4] = [
+    "....##....#.",
+    "...####..###",
+    "..######..#.",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes, in
+/// the order shadow, nave, apse, mortar, granite, ivory, tawny, gold,
+/// slate, sea, sand, rust and rubric: the stone as Fuji has it on a spring
+/// morning, a dark ground with the blue of the sky in it, the pink of the
+/// blossom for the accents, the morning sun for gold, the sky's blue, the
+/// green of the copper roofs and the pagoda's vermilion.
+pub const PALETTE: [Color; 13] = [
+    rgb(15, 17, 28),
+    rgb(21, 23, 37),
+    rgb(35, 38, 58),
+    rgb(74, 78, 104),
+    rgb(160, 160, 174),
+    rgb(244, 240, 242),
+    rgb(238, 164, 186),
+    rgb(246, 204, 122),
+    rgb(112, 162, 232),
+    rgb(112, 180, 162),
+    rgb(228, 204, 180),
+    rgb(222, 84, 64),
+    rgb(238, 126, 140),
+];
+
+/// The buildings notrium's Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "japanese";
+
+// The stone colours themselves. The lines behind the page are drawn in them,
+// and `ink` moves each into this place's own.
+const SHADOW: Color = rgb(18, 17, 16);
+const NAVE: Color = rgb(26, 25, 23);
+const APSE: Color = rgb(40, 38, 35);
+const MORTAR: Color = rgb(72, 69, 65);
+const GRANITE: Color = rgb(146, 141, 133);
+const IVORY: Color = rgb(214, 207, 195);
+const TAWNY: Color = rgb(178, 165, 146);
+const GOLD: Color = rgb(198, 162, 108);
+const SLATE: Color = rgb(124, 136, 150);
+const SEA: Color = rgb(124, 146, 136);
+const SAND: Color = rgb(172, 158, 134);
+const RUST: Color = rgb(168, 98, 86);
+const RUBRIC: Color = rgb(192, 124, 104);
+
+/// Each stone colour, and what it becomes here.
+const INK: [(Color, Color); 13] = [
+    (SHADOW, PALETTE[0]),
+    (NAVE, PALETTE[1]),
+    (APSE, PALETTE[2]),
+    (MORTAR, PALETTE[3]),
+    (GRANITE, PALETTE[4]),
+    (IVORY, PALETTE[5]),
+    (TAWNY, PALETTE[6]),
+    (GOLD, PALETTE[7]),
+    (SLATE, PALETTE[8]),
+    (SEA, PALETTE[9]),
+    (SAND, PALETTE[10]),
+    (RUST, PALETTE[11]),
+    (RUBRIC, PALETTE[12]),
+];
+
+/// A colour of the lines behind the page as this place has it: a colour
+/// between the stone colours keeps most of how far it lies from the
+/// nearest.
+fn ink(color: Color) -> Color {
+    recolor(color, &INK)
+}
 
 /// The sky, deep blue overhead and paler down to the horizon.
 const ZENITH: Color = rgb(24, 96, 196);
@@ -635,14 +718,16 @@ impl View {
     }
 }
 
-/// Paints the view of Fuji over the whole of `area`, its foreground
-/// beginning a little below `horizon` rows down.
-pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
+/// The view of Fuji, `width` pixels across and `rows` down, two to a
+/// cell, its foreground beginning a little below `horizon` pixels down, at
+/// `seconds` on the clock.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+    let area = Rect::new(0, 0, width, rows / 2);
     if area.width < 24 || area.height < 6 {
-        return;
+        return Pixels::new(width, rows, PALETTE[1]);
     }
-    let horizon = horizon.min(area.height - 1);
-    let view = View::new(area.width, horizon, clock);
+    let horizon = (horizon / 2).min(area.height - 1);
+    let view = View::new(area.width, horizon, seconds);
     let (width, rows) = (usize::from(area.width), 2 * usize::from(area.height));
     let key = (area.width, area.height, horizon);
     let place = |i: usize| ((i % width) as f64, (i / width) as f64);
@@ -672,21 +757,22 @@ pub(crate) fn panorama(buf: &mut Buffer, area: Rect, horizon: u16, clock: f64) {
             .collect()
     });
     if colors.len() < rows * width {
-        return;
+        return Pixels::new(area.width, 2 * area.height, PALETTE[1]);
     }
     let mut pixels = Pixels::from_fn(area.width, 2 * area.height, |x, row| {
         colors[row as usize * width + x as usize]
     });
     view.petals(&mut pixels);
-    pixels.render(area, buf);
+    pixels
 }
 
-/// The sketch: the pagoda on the right and Fuji on the
-/// left, its snow in dots, over a drift of blossom along the foot, each
-/// drawn as its outline in Braille dots.
-pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
+/// The lines behind the page, `width` cells across and `height` down: the
+/// pagoda on the right and Fuji on the left, its snow in dots, over a drift
+/// of blossom along the foot, each drawn as its outline in Braille dots.
+pub fn page(width: u16, height: u16, _seconds: f64) -> Braille {
+    let area = Rect::new(0, 0, width, height);
     if area.width < 24 || area.height < 8 {
-        return;
+        return Braille::new(width, height);
     }
     let (wide, high) = (2.0 * f64::from(area.width), 4.0 * f64::from(area.height));
     let ground = high - 3.0;
@@ -706,14 +792,14 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
                 );
                 pagoda(s, v, 1.0 / size)
                     .filter(|part| part.piece() == piece)
-                    .map(|part| (part.faint(), false))
+                    .map(|part| (ink(part.faint()), false))
             },
         );
     }
     // Fuji, its snow in every other dot.
     let height = (high * 0.36).min(wide * 0.12);
     let peak = (wide * 0.06 + height * 1.7, ground - height);
-    let line = mix(NAVE, IVORY, 0.2);
+    let line = ink(mix(NAVE, IVORY, 0.2));
     canvas.outline(
         (peak.0 - height * 1.9, peak.1),
         (peak.0 + height * 1.9, ground),
@@ -729,7 +815,7 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
         },
     );
     // The blossom: clumps of dots along the foot.
-    let pink = mix(NAVE, RUBRIC, 0.32);
+    let pink = ink(mix(NAVE, RUBRIC, 0.32));
     let y = ground.ceil() as i32 + 1;
     for x in 0..wide as i32 {
         for dy in 0..2 {
@@ -740,5 +826,5 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, _clock: f64) {
             }
         }
     }
-    canvas.render(area, buf);
+    canvas
 }

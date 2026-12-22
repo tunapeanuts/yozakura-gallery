@@ -3,15 +3,16 @@
 [English](making-themes.md)
 
 テーマは [`themes/`](../themes/) に置く 1 つの Rust ファイルである。
-中身は、[Ratatui](https://ratatui.rs) とこのクレートで描く、端末いっぱいの場面である。
+中身は、[Ratatui](https://ratatui.rs) とこのクレートで描く、端末いっぱいの景色である。
 必要なら、[notrium](https://github.com/tunapeanuts/notrium) が使う色、マーク、建物の種類も書ける。
 ギャラリーは `themes/` のファイルをすべてアプリに組み込み、notrium は同じファイルをそのまま読み込む。
 書き始めるときは、テーマ一式がそろった [`themes/moonlit-bay.rs`](../themes/moonlit-bay.rs) を手本にするとよい。
+同じ場所にあるほかのファイルは notrium に入っている名所のテーマで、同じ型でどこまで描けるかを示している。
 
 ## 基本の型
 
 次のファイルだけで、テーマとして動く。
-夜明けの湖に、霧が流れる場面である。
+夜明けの湖に、霧が流れる景色である。
 
 ```rust
 //! A lake at dawn under a sky going from blue to gold. Mist drifts over
@@ -46,14 +47,14 @@ fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
 ```
 
 `themes/lake-at-dawn.rs` として保存すると、テーマ `lake-at-dawn` になる。
-テーマの名前はファイル名から `.rs` を除いたもので、英小文字、数字、ハイフンで書き、場面の名前とは重ならないようにする。
+テーマの名前はファイル名から `.rs` を除いたもので、英小文字、数字、ハイフンで書き、そこにあるほかのテーマの名前とは重ならないようにする。
 ギャラリーも notrium も Ratatui とこのクレートを用意するので、`Cargo.toml` も `main` もいらない。
 項目を `pub` にする必要もない。
 
 | 項目 | 役割 | 省いたとき |
 | --- | --- | --- |
 | `//!` の行 | 何を描いたか。最初の文がギャラリーでの題になる | （必須） |
-| `fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels` | 場面 | （必須） |
+| `fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels` | 景色 | （必須） |
 | `const TAGS: [&str; N]` | ギャラリーで探すための言葉 | （ギャラリーでは必須） |
 | `fn page(width: u16, height: u16, seconds: f64) -> Braille` | notrium のページの奥に引く淡い線 | 何も引かない |
 | `const MARK: [&str; 4]` | notrium のヘッダーで名前の横に出すマーク | 星の下の丘 |
@@ -61,19 +62,22 @@ fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
 | `const ARCHITECTURE: &str` | notrium の Graph に建つ建物。`"european"` か `"japanese"` | `"european"` |
 
 ギャラリーでは `s` で `page` を表示でき、テーマを背景にしている間は一覧の枠をそのテーマの `PALETTE` で描く。
+`panorama` と `page` は、ほかの Ratatui のウィジェットを返してもよい。
+そのときは、そのウィジェットを領域全体に描く。
+[`themes/mont-saint-michel.rs`](../themes/mont-saint-michel.rs) がその例である。
 notrium がそれぞれをどこで使うかは、notrium の [テーマを書く](https://github.com/tunapeanuts/notrium/blob/main/docs/themes.ja.md) にある。
 
 ## うまく描くコツ
 
 ### 3 つの決まり
 
-ここにある場面とテーマは、どれも次の 3 つの決まりで描いている。
+ここにあるテーマは、どれも次の 3 つの決まりで描いている。
 この決まりに従えば、何を描いても同じ落ち着いた見た目になる。
 
 1. 画素ごとに、手前にあるものから順にそこに何があるかを確かめ、最初に見つかったものの色にする。
    湖の例では、水を空より先に確かめている。
 2. すべてを 1 つの時計 `seconds` で動かす。
-   時計が同じなら絵も同じになるので、時計を止めれば場面も止まる。
+   時計が同じなら絵も同じになるので、時計を止めれば絵も止まる。
    ものは流れたりきらめいたりするが、点滅はしない。
 3. 乱数の代わりに `noise::hash` を使う。
    どの窓が灯り、どの星が光るかがどのフレームでも同じになり、ちらつかない。
@@ -89,10 +93,10 @@ notrium は地平線を上から 4 分の 1 ほどの位置に置く。
 
 ### 軽く保つ
 
-notrium もギャラリーも、場面が動いている間は 1 秒に 20 回ほど場面を描き直す。
+notrium もギャラリーも、景色が動いている間は 1 秒に 20 回ほどパノラマを描き直す。
 画素ごとに `noise` を数回足し合わせる程度なら軽い。
 町の形のように動かないのに計算が重いものは、大きさごとに一度だけ計算して取っておくとよい。
-場面での工夫は [場面の描き方](techniques.ja.md#計算を軽く保つ) にある。
+ここにあるテーマでの工夫は [テーマの描き方](techniques.ja.md#計算を軽く保つ) にある。
 
 ### ページの奥の淡い線
 
@@ -106,7 +110,7 @@ notrium もギャラリーも、場面が動いている間は 1 秒に 20 回�
 タグは 3 つから 6 つ付ける。
 時間帯、季節、何が描かれているか、どこの景色かを、`night`、`spring`、`cherry-blossom`、`japan` のように書く。
 英小文字で書き、単語の間はハイフンでつなぐ。
-ほかのテーマや場面にあるタグを使い回すと、`#night` で探したときに一緒に見つかる。
+ほかのテーマにあるタグを使い回すと、`#night` で探したときに一緒に見つかる。
 
 ## 見てみる
 

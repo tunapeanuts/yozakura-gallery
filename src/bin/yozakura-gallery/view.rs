@@ -1,4 +1,4 @@
-//! One scene or theme full screen, and the keys to move between them.
+//! One theme full screen, and the keys to move between them.
 
 use std::{
     io,
@@ -17,7 +17,7 @@ use ratatui::{
 
 use crate::{FRAME, catalog::Entry};
 
-/// How long a caption stays after a scene comes up.
+/// How long a caption stays after a theme comes up.
 const CAPTION: Duration = Duration::from_secs(4);
 
 /// How it is shown.
@@ -48,7 +48,7 @@ pub(crate) struct Viewer {
     /// The clock, in seconds; it stands still while the scene does.
     pub(crate) clock: f64,
     cycle: Option<Duration>,
-    /// When the scene came up, for the next one in a cycle.
+    /// When the theme came up, for the next one in a cycle.
     since: Instant,
     /// Until when the caption shows, or whether it stays.
     caption: Caption,
@@ -236,8 +236,6 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use yozakura_gallery::Scene;
-
     use super::*;
 
     #[test]
@@ -254,11 +252,11 @@ mod tests {
         let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
         assert_eq!(viewer.press(key(KeyCode::Right), now), None);
         assert_eq!(viewer.index, 0);
-        assert_eq!(viewer.entries[0], Entry::Scene(Scene::MontSaintMichel));
+        assert_eq!(viewer.entries[0].name(), "dubrovnik");
         assert_eq!(viewer.press(key(KeyCode::Char('h')), now), None);
         assert_eq!(viewer.index, last);
         assert_eq!(viewer.press(key(KeyCode::Char('2')), now), None);
-        assert_eq!(viewer.entries[viewer.index], Entry::Scene(Scene::Edinburgh));
+        assert_eq!(viewer.entries[viewer.index].name(), "edinburgh");
         viewer.entries.truncate(3);
         assert_eq!(viewer.press(key(KeyCode::Char('9')), now), None);
         assert_eq!(viewer.index, 1);

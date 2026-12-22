@@ -1,5 +1,4 @@
-//! `yozakura-gallery`: search the scenes and themes, and watch them full
-//! screen.
+//! `yozakura-gallery`: search the themes, and watch them full screen.
 
 mod browse;
 mod catalog;
@@ -14,7 +13,6 @@ use std::{
 
 use catalog::Entry;
 use view::{Leave, Look, Viewer};
-use yozakura_gallery::Scene;
 
 /// How often the screen is drawn while something moves on it.
 const FRAME: Duration = Duration::from_millis(45);
@@ -118,35 +116,29 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
         still: false,
         cycle: None,
     };
-    Ok(match entry {
-        None if look == plain => Command::Browse,
-        entry => Command::Show(entry.unwrap_or(Entry::Scene(Scene::Yozakura)), look),
-    })
+    if entry.is_none() && look == plain {
+        return Ok(Command::Browse);
+    }
+    let entry = entry
+        .or_else(|| Entry::find("yozakura"))
+        .ok_or_else(|| "name one; see yozakura-gallery --list".to_owned())?;
+    Ok(Command::Show(entry, look))
 }
 
-/// The help, naming every scene and theme.
+/// The help, naming every theme.
 fn help() -> String {
     let all = Entry::all();
-    let names = |kind: &str| {
-        let names: Vec<&str> = all
-            .iter()
-            .filter(|entry| entry.kind() == kind)
-            .map(|entry| entry.name())
-            .collect();
-        wrap(&names.join(", "), 72, "  ")
-    };
+    let names: Vec<&str> = all.iter().map(|entry| entry.name()).collect();
     format!(
         "\
-A gallery of scenes and themes that move in the terminal.
+A gallery of themes that move in the terminal, each a scene in one Rust
+file.
 
 Usage: yozakura-gallery [NAME] [OPTIONS]
 
-With no name the gallery opens, to search the scenes and themes and watch
-any of them full screen. With a name, or with --sketch, --still or --cycle,
+With no name the gallery opens, to search the themes and watch any of them
+full screen. With a name, or with --sketch, --still or --cycle,
 that one is shown full screen, yozakura unless another is named.
-
-Scenes:
-{scenes}
 
 Themes:
 {themes}
@@ -155,7 +147,7 @@ Options:
   --sketch           Show it in faint lines, as drawn behind text
   --still            Hold it still
   --cycle SECONDS    Move on to the next every SECONDS
-  --list             List the scenes and themes, with their tags
+  --list             List the themes, with their tags
   --search WORDS     List those that match all the WORDS
   -h, --help         Show this help
   -V, --version      Show the version
@@ -178,27 +170,20 @@ Keys full screen:
   Ctrl+C                  quit
 
 They need a terminal that shows 24-bit colour.",
-        scenes = names("scene"),
-        themes = names("theme"),
+        themes = wrap(&names.join(", "), 72, "  "),
         keys = all.len().min(9),
     )
 }
 
-/// The scenes and themes that match `query`, one to a line: the name, the
-/// kind, what it shows and the tags.
+/// The themes that match `query`, one to a line: the name, what it shows
+/// and the tags.
 fn list(query: &str) -> String {
     let lines: Vec<String> = Entry::all()
         .into_iter()
         .filter(|entry| entry.matches(query))
         .map(|entry| {
             let tags: Vec<String> = entry.tags().iter().map(|tag| format!("#{tag}")).collect();
-            format!(
-                "{:<18} {}  {}  {}",
-                entry.name(),
-                entry.kind(),
-                entry.title(),
-                tags.join(" ")
-            )
+            format!("{:<18} {}  {}", entry.name(), entry.title(), tags.join(" "))
         })
         .collect();
     lines.join("\n")
@@ -222,7 +207,7 @@ fn wrap(text: &str, width: usize, indent: &str) -> String {
     lines.join("\n")
 }
 
-/// The local time of day, in seconds since midnight: the scenes' clock
+/// The local time of day, in seconds since midnight: the themes' clock
 /// starts there, so that the clock on Edinburgh's tower shows the hour it
 /// is. After a long pause the clock runs on from where it stopped rather
 /// than leaping, so the tower then falls a little behind.
@@ -248,16 +233,16 @@ mod tests {
         let Ok(Command::Show(entry, look)) = read("edinburgh --still --cycle 30") else {
             panic!("not shown");
         };
-        assert_eq!(entry, Entry::Scene(Scene::Edinburgh));
+        assert_eq!(entry.name(), "edinburgh");
         assert!(look.still && !look.sketch);
         assert_eq!(look.cycle, Some(Duration::from_secs(30)));
         let Ok(Command::Show(entry, look)) = read("--sketch") else {
             panic!("not shown");
         };
-        assert_eq!(entry, Entry::Scene(Scene::Yozakura));
+        assert_eq!(entry.name(), "yozakura");
         assert!(look.sketch);
         assert!(
-            matches!(read("moonlit-bay"), Ok(Command::Show(entry, _)) if entry.kind() == "theme")
+            matches!(read("moon"), Ok(Command::Show(entry, _)) if entry.name() == "moonlit-bay")
         );
         assert!(matches!(
             read("--list"),
@@ -275,9 +260,9 @@ mod tests {
     }
 
     #[test]
-    fn the_help_names_every_scene_and_theme_and_the_number_keys() {
+    fn the_help_names_every_theme_and_the_number_keys() {
         let help = help();
-        let (_, rest) = help.split_once("Scenes:").expect("the help lists them");
+        let (_, rest) = help.split_once("Themes:").expect("the help lists them");
         let (named, _) = rest.split_once("Options:").expect("the options follow");
         for entry in Entry::all() {
             assert!(

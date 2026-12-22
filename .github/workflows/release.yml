@@ -84,7 +84,7 @@ jobs:
           }
           {
             echo 'class YozakuraGallery < Formula'
-            echo '  desc "A gallery of scenes and themes that move in the terminal"'
+            echo '  desc "A gallery of themes that move in the terminal"'
             echo "  homepage \"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}\""
             echo "  version \"${version}\""
             echo '  license any_of: ["MIT", "Apache-2.0"]'
