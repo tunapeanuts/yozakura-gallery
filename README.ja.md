@@ -15,7 +15,6 @@
 - **テーマ**：[`themes/`](themes/) に 1 つずつ置いた Rust ファイルです。夕暮れのモン・サン＝ミシェルから東京の夜桜まで、端末いっぱいに景色を描きます。どれも [notrium](https://github.com/tunapeanuts/notrium) のテーマとして使えます。
 - **アプリ** `yozakura-gallery`：テーマを、名前、描いたもの、タグで探し、全画面で眺められます。一覧の背景には、そのうちの 1 つがランダムに映ります。
 - **道具**：テーマを描くための [ratatui](https://ratatui.rs) のウィジェットと、[テーマの作り方](docs/making-themes.ja.md) の手引きです。
-- **ui**：[`ui/`](ui/) に置いた 1 つずつの Rust ファイルです。notrium の Graph（Vault を町として見せる画面）の見た目を、石造りのゴシックの建物から大きな屋根の城まで描きます。ここにある 2 つはどちらも notrium に入っていて、ほかの ui の描き方は [ui の作り方](docs/making-ui.ja.md) の手引きにあります。
 
 ## アプリ
 
@@ -89,6 +88,23 @@ moonlit-bay など、notrium に入っていないテーマを使うときは、
 自分のテーマは、画素ごとの色を返す関数を書いた Rust ファイル 1 つで作れます。
 基本の型、うまく描くコツ、アプリでの確かめ方は [テーマの作り方](docs/making-themes.ja.md) にまとめました。
 ギャラリーに加えるときは、`themes/` にファイルを加えるプルリクエストを開いてください。
+
+<details>
+<summary>notrium を使う人へ：Graph の ui</summary>
+
+[`ui/`](ui/) のファイルは、notrium の Graph（Vault を町として見せる画面）を描きます。
+[`european.rs`](ui/european.rs) は石造りのゴシック、バロック、ロマネスクの建物を、[`japanese.rs`](ui/japanese.rs) は大きな屋根の城、広間、家を描きます。
+どちらも notrium に入っていて、notrium はテーマが `ARCHITECTURE` で指定した ui で Graph を描きます。
+別の ui にするには、Graph で `u` を押すか、`notrium --ui japanese` のように起動します。
+自分の ui を使うときは、そのファイルを `~/.config/notrium/ui/` に置きます。
+notrium はテーマと同じようにそれをビルドし、その後は `u` で notrium に入っている 2 つの後にその ui が来ます。
+ui ファイルに何を書き、どう確かめるかは [ui の作り方](docs/making-ui.ja.md) にあります。
+
+アプリでは、`Tab` でテーマの一覧から ui の一覧に移れます。
+`yozakura-gallery --in ui` で起動すると、はじめから ui の一覧が開きます。
+ui は、建物を近くから見た正面図と、その ui が描く町の地図で示されます。
+
+</details>
 
 ## ライブラリで描く
 
