@@ -1,5 +1,7 @@
-//! Let Yozakura bloom in your terminal: tools for drawing scenes that
-//! move, as widgets for [ratatui], and seven scenes drawn with them.
+//! Tools for drawing scenes that move in the terminal, as widgets for
+//! [ratatui], and seven scenes drawn with them: the library of
+//! yozakura-gallery, whose app searches and shows these scenes and the
+//! themes drawn the same way.
 //!
 //! # Drawing
 //!
@@ -18,7 +20,7 @@
 //!
 //! ```
 //! use ratatui::{buffer::Buffer, layout::Rect, style::Color, widgets::Widget};
-//! use yozakura_terminal::{
+//! use yozakura_gallery::{
 //!     Pixels,
 //!     color::{mix, rgb},
 //!     noise::{hash, noise, noise2},
@@ -60,8 +62,8 @@
 //! `▀` with the upper pixel's colour in front and the lower one's behind,
 //! so the terminal needs to show 24-bit colour.
 //!
-//! A whole scene drawn this way, a bay under the moon, is in
-//! [`examples/moonlit-bay.rs`][bay].
+//! A whole scene drawn this way, a bay under the moon, is the theme
+//! [`themes/moonlit-bay.rs`][bay].
 //!
 //! The rest of the tools are small:
 //!
@@ -87,7 +89,7 @@
 //!
 //! ```no_run
 //! use ratatui::Frame;
-//! use yozakura_terminal::{Panorama, Scene};
+//! use yozakura_gallery::{Panorama, Scene};
 //!
 //! fn draw(frame: &mut Frame, seconds: f64) {
 //!     let view = Panorama::new(Scene::Yozakura).clock(seconds);
@@ -101,8 +103,8 @@
 //! one costs about a millisecond or two.
 //!
 //! [ratatui]: https://ratatui.rs
-//! [guide]: https://github.com/tunapeanuts/yozakura-terminal/blob/main/docs/techniques.md
-//! [bay]: https://github.com/tunapeanuts/yozakura-terminal/blob/main/examples/moonlit-bay.rs
+//! [guide]: https://github.com/tunapeanuts/yozakura-gallery/blob/main/docs/techniques.md
+//! [bay]: https://github.com/tunapeanuts/yozakura-gallery/blob/main/themes/moonlit-bay.rs
 
 use std::{error::Error, fmt, str::FromStr};
 

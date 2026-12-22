@@ -12,7 +12,7 @@ use ratatui::{
     style::{Color, Style},
     widgets::{Block, BorderType, Clear, List, ListState},
 };
-use yozakura_terminal::{Panorama, Scene};
+use yozakura_gallery::{Panorama, Scene};
 
 fn main() -> io::Result<()> {
     let mut terminal = ratatui::init();

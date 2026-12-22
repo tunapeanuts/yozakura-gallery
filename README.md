@@ -1,19 +1,107 @@
-# yozakura-terminal
+# yozakura-gallery
 
 [English](README.md) | [日本語](README.ja.md)
 
-[![CI](https://github.com/tunapeanuts/yozakura-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/tunapeanuts/yozakura-terminal/actions/workflows/ci.yml)
+[![CI](https://github.com/tunapeanuts/yozakura-gallery/actions/workflows/ci.yml/badge.svg)](https://github.com/tunapeanuts/yozakura-gallery/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](https://www.rust-lang.org)
 
-Let Yozakura bloom in your terminal.
+A gallery of scenes and themes that move in the terminal.
 
-![The yozakura command typed in a terminal window, which then fills with cherry trees in bloom at night over a moat, festival stalls along both banks and Tokyo Tower lit orange far off](docs/images/yozakura.gif)
+![The yozakura-gallery app: Tokyo Tower and the lights of the city at midnight fill the top of the terminal, and below them a panel lists the scenes and the theme moonlit-bay, with a picture of the bay under the moon, what it shows, its tags and how to use it in notrium](docs/images/gallery.png)
 
-Tools for drawing scenes that move in the terminal, as [ratatui](https://ratatui.rs) widgets.
-A scene is drawn from geometry alone, with no images or assets.
+Everything here is drawn from geometry alone, with no images or assets:
 
-## Draw your own
+- **Themes**, in [`themes/`](themes/): one Rust file each, a scene that fills the terminal, which [notrium](https://github.com/tunapeanuts/notrium) can also take as its theme.
+- **Scenes**: seven built into the library, from Mont-Saint-Michel at dusk to cherry blossom at night in Tokyo.
+- **The app**, `yozakura-gallery`: search the themes and scenes by name, by what they show or by tag, and watch any of them full screen, while one of them, chosen at random, stands behind the list.
+- **The tools** they are drawn with, as [ratatui](https://ratatui.rs) widgets, and [a guide to making a theme](docs/making-themes.md).
+
+Designs for the Graph of notrium will gather here as well, in [`ui/`](ui/).
+
+## The app
+
+```sh
+cargo install yozakura-gallery
+```
+
+[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) fetches a prebuilt binary instead (`cargo binstall yozakura-gallery`).
+Without Rust, download an archive for Linux, macOS or Windows from the [releases](https://github.com/tunapeanuts/yozakura-gallery/releases), unpack it and put `yozakura-gallery` on your `PATH`.
+
+```sh
+yozakura-gallery                   # the gallery
+yozakura-gallery moonlit-bay       # one of them full screen
+yozakura-gallery --cycle 60        # full screen, the next one every minute
+yozakura-gallery --search night    # list those that match
+yozakura-gallery --list            # list them all, with their tags
+```
+
+In the gallery:
+
+| Key | |
+| --- | --- |
+| `↑` `↓` `k` `j` | choose |
+| `/` | search by name, by what it shows, or by `#tag` |
+| `Enter` | watch it full screen |
+| `b` | put it behind the list |
+| `r` | put another behind, at random |
+| `q` `Esc` `Ctrl+C` | quit |
+
+Full screen:
+
+| Key | |
+| --- | --- |
+| `→` `l` `n` / `←` `h` `p` | the next or the previous |
+| `1` to `9` | one by its number |
+| `s` | in colour or in faint lines |
+| `Space` | hold it still, or set it moving again |
+| `i` | show or hide the caption |
+| `q` `Esc` | back to the gallery |
+
+`--sketch` and `--still` start full screen in faint lines or held still, and `yozakura-gallery --help` lists everything.
+The app needs a terminal that shows 24-bit colour, and the faint lines a font with the Braille patterns.
+
+## Themes
+
+<p align="center"><img src="docs/images/moonlit-bay.png" alt="A bay under the moon, with a village lit on the headland and the moon's path on the water"></p>
+
+| Theme | |
+| --- | --- |
+| [`moonlit-bay`](themes/moonlit-bay.rs) | a bay under the moon, with a village on the headland |
+
+To use a theme in notrium, put its file in `~/.config/notrium/themes/` and start notrium.
+notrium builds it the first time, which can take a minute, and `t` or `Ctrl+T` then comes to it after notrium's own themes.
+
+A theme of your own is one Rust file with a function that gives the colour of each pixel.
+[Making a theme](docs/making-themes.md) gives the basic form, the tips for drawing it well, and how to watch it in the app.
+To add it to the gallery, open a pull request that adds it to `themes/`.
+
+## The scenes
+
+Seven scenes are built into the library, and show what its tools can do.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/mont-saint-michel.png" alt="Mont-Saint-Michel across its still bay at dusk"><br><code>mont-saint-michel</code>: the Mount across its bay at dusk</td>
+    <td width="50%" align="center"><img src="docs/images/edinburgh.png" alt="Edinburgh Castle lit gold on its crag beyond the roofs of the town after sunset"><br><code>edinburgh</code>: the castle beyond the roofs after sunset</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/venice.png" alt="The Grand Canal in Venice with the dome of the Salute at its end"><br><code>venice</code>: the Grand Canal under thin cloud</td>
+    <td width="50%" align="center"><img src="docs/images/dubrovnik.png" alt="The old town of Dubrovnik and its harbour seen from the hill above"><br><code>dubrovnik</code>: the old town and its harbour on a summer afternoon</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="Tokyo Tower lit orange among the lights of the city at midnight, seen from high above"><br><code>midnight-tokyo</code>: Tokyo Tower and the city at midnight</td>
+    <td width="50%" align="center"><img src="docs/images/mount-fuji.png" alt="Mount Fuji under snow beyond cherry trees in bloom, with a five-storied pagoda on the right"><br><code>mount-fuji</code>: Mount Fuji beyond cherry blossom on a spring morning</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="Cherry trees in bloom at night over a moat, with Tokyo Tower far off"><br><code>yozakura</code>: cherry blossom at night along a moat in Tokyo</td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
+A scene of your own can join them: [Adding a scene](docs/techniques.md#adding-a-scene) shows where it goes.
+
+## Draw with the library
 
 Follow the way the scenes here are drawn, and any view you like, whether mountains, a town or the sea, comes out with the same calm look.
 There are three rules:
@@ -28,12 +116,12 @@ There are three rules:
 
 ```toml
 [dependencies]
-yozakura-terminal = { version = "0.1", default-features = false }
+yozakura-gallery = { version = "0.1", default-features = false }
 ```
 
 ```rust
 use ratatui::Frame;
-use yozakura_terminal::{
+use yozakura_gallery::{
     Pixels,
     color::{mix, rgb},
     noise::{hash, noise, noise2},
@@ -81,74 +169,16 @@ Each terminal cell shows two of these pixels, one above the other, so the termin
 | `noise` | `hash`, `noise` and `noise2`: numbers that look random but are the same each time, so that nothing flickers |
 | `shape` | `smoothstep` for soft edges, and `profile` for ridges and roofs |
 
-<p align="center"><img src="docs/images/moonlit-bay.png" alt="A bay under the moon, with a village lit on the headland and the moon's path on the water"></p>
-
-[`examples/moonlit-bay.rs`](examples/moonlit-bay.rs) draws a whole scene this way, a bay under the moon: `cargo run --example moonlit-bay`.
 [How the scenes are drawn](docs/techniques.md) goes further, from laying out a view that holds at any size to keeping each frame cheap.
 
-## The scenes
-
-Seven scenes drawn with these tools show what they can do.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/mont-saint-michel.png" alt="Mont-Saint-Michel across its still bay at dusk"><br><code>mont-saint-michel</code>: the Mount across its bay at dusk</td>
-    <td width="50%" align="center"><img src="docs/images/edinburgh.png" alt="Edinburgh Castle lit gold on its crag beyond the roofs of the town after sunset"><br><code>edinburgh</code>: the castle beyond the roofs after sunset</td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/venice.png" alt="The Grand Canal in Venice with the dome of the Salute at its end"><br><code>venice</code>: the Grand Canal under thin cloud</td>
-    <td width="50%" align="center"><img src="docs/images/dubrovnik.png" alt="The old town of Dubrovnik and its harbour seen from the hill above"><br><code>dubrovnik</code>: the old town and its harbour on a summer afternoon</td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="Tokyo Tower lit orange among the lights of the city at midnight, seen from high above"><br><code>midnight-tokyo</code>: Tokyo Tower and the city at midnight</td>
-    <td width="50%" align="center"><img src="docs/images/mount-fuji.png" alt="Mount Fuji under snow beyond cherry trees in bloom, with a five-storied pagoda on the right"><br><code>mount-fuji</code>: Mount Fuji beyond cherry blossom on a spring morning</td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="Cherry trees in bloom at night over a moat, with Tokyo Tower far off"><br><code>yozakura</code>: cherry blossom at night along a moat in Tokyo</td>
-    <td width="50%"></td>
-  </tr>
-</table>
-
-A scene of your own can join them: [Adding a scene](docs/techniques.md#adding-a-scene) shows where it goes.
-
-### Watch them
-
-The `yozakura` command shows them full screen.
-
-```sh
-cargo install yozakura-terminal
-```
-
-[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) fetches a prebuilt binary instead (`cargo binstall yozakura-terminal`).
-Without Rust, download an archive for Linux, macOS or Windows from the [releases](https://github.com/tunapeanuts/yozakura-terminal/releases), unpack it and put `yozakura` on your `PATH`.
-
-```sh
-yozakura              # cherry blossom at night
-yozakura edinburgh    # or any scene by name
-yozakura --cycle 60   # a new scene every minute
-yozakura --list       # the scenes
-```
-
-| Key | |
-| --- | --- |
-| `→` `l` `n` / `←` `h` `p` | the next or the previous scene |
-| `1` to `7` | a scene by its number |
-| `s` | the scene in colour or in faint lines |
-| `Space` | hold the scene still, or set it moving again |
-| `i` | show or hide the caption |
-| `q` `Esc` `Ctrl+C` | quit |
-
-`--sketch` starts in faint lines, `--still` starts with the scene held still, and `yozakura --help` lists everything.
-The sketches need a font with the Braille patterns.
-
-### Use them in your app
+### Use the scenes in your app
 
 A `Panorama` fills its area with a scene; run its clock on with the time and the scene moves.
 The same clock always draws the same picture; the clock on Edinburgh's tower reads it as the time of day, in seconds since midnight.
 
 ```rust
 use ratatui::Frame;
-use yozakura_terminal::{Panorama, Scene};
+use yozakura_gallery::{Panorama, Scene};
 
 fn draw(frame: &mut Frame, seconds: f64) {
     let view = Panorama::new(Scene::Edinburgh).clock(seconds);
@@ -165,7 +195,7 @@ It draws only its dots and leaves every other cell as it is.
 
 ```rust
 use ratatui::{Frame, style::Style};
-use yozakura_terminal::{Scene, Sketch};
+use yozakura_gallery::{Scene, Sketch};
 
 fn draw(frame: &mut Frame, seconds: f64) {
     let area = frame.area();

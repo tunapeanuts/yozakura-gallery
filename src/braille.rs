@@ -20,7 +20,7 @@ const BITS: [[u8; 4]; 2] = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]];
 ///
 /// ```
 /// use ratatui::{buffer::Buffer, layout::Rect, widgets::Widget};
-/// use yozakura_terminal::{Braille, color::rgb};
+/// use yozakura_gallery::{Braille, color::rgb};
 ///
 /// let area = Rect::new(0, 0, 30, 8);
 /// let mut lines = Braille::new(area.width, area.height);

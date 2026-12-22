@@ -164,7 +164,8 @@ Each place has that palette in its own colours, in `stone.rs`, and `color::recol
 
 ## Adding a scene
 
-A scene for your own app needs none of this: a function that returns `Pixels`, as in [`examples/moonlit-bay.rs`](../examples/moonlit-bay.rs), is enough.
+A scene for your own app needs none of this: a function that returns `Pixels`, as in [`themes/moonlit-bay.rs`](../themes/moonlit-bay.rs), is enough.
+Put in `themes/` as a theme, such a function joins the gallery and can be used in notrium; [Making a theme](making-themes.md) shows how.
 To add a scene to the ones here, make a module in `src/scenes/` with two functions:
 
 ```rust
@@ -173,10 +174,10 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64);
 ```
 
 It also needs a variant of `Scene` in `src/lib.rs` with its name and title, listed in `Scene::ALL` and in the two `match`es that call each scene, and a palette in `src/scenes/stone.rs` for its sketch.
-A few places name or count the scenes by hand: the help in `src/main.rs`, the crate docs in `src/lib.rs` ("seven scenes"), and in both READMEs the table of scenes, the line that counts them and the keys `1` to `7`.
+A few places name or count the scenes by hand: the crate docs in `src/lib.rs` ("seven scenes"), the tags the gallery finds each scene by in `src/bin/yozakura-gallery/catalog.rs`, and in both READMEs the table of scenes and the line that counts them.
 Add the new scene to them as well, with a picture of it in `docs/images/` for the table.
 The tests in `src/lib.rs` draw every scene at several sizes and check that each fills its area, holds still when its clock does, and changes only a little from one frame to the next.
-Those in `src/main.rs` check that the help names every scene and its number key.
+Those in `src/bin/yozakura-gallery/` check that every scene has a name of its own and that the help names every scene and theme.
 
 While drawing, it helps to render the buffer to an image at a few sizes, from 60 × 20 up to 240 × 66, and look at them side by side.
 Start from the silhouette, check it at the smallest size, and add detail only where there is room for it.
