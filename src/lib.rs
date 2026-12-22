@@ -74,6 +74,9 @@
 //! - [`shape`] gives soft edges and lines through a few points, for
 //!   ridges and roofs.
 //! - [`Braille`] draws fine lines in Braille dots, to stand behind text.
+//! - [`town`] holds what the ui files in [`ui/`][ui] draw notrium's Graph
+//!   with: the kinds of building and the parts of each, and a pen that
+//!   draws a building in Braille dots.
 //!
 //! How the themes use them, from laying out a view to keeping each frame
 //! cheap, is in [How the themes are drawn][guide].
@@ -82,12 +85,14 @@
 //! [guide]: https://github.com/tunapeanuts/yozakura-gallery/blob/main/docs/techniques.md
 //! [bay]: https://github.com/tunapeanuts/yozakura-gallery/blob/main/themes/moonlit-bay.rs
 //! [themes]: https://github.com/tunapeanuts/yozakura-gallery/tree/main/themes
+//! [ui]: https://github.com/tunapeanuts/yozakura-gallery/tree/main/ui
 
 mod braille;
 pub mod color;
 pub mod noise;
 mod pixels;
 pub mod shape;
+pub mod town;
 
 pub use braille::Braille;
 pub use pixels::Pixels;

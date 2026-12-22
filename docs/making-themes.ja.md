@@ -59,7 +59,7 @@ fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
 | `fn page(width: u16, height: u16, seconds: f64) -> Braille` | notrium のページの奥に引く淡い線 | 何も引かない |
 | `const MARK: [&str; 4]` | notrium のヘッダーで名前の横に出すマーク | 星の下の丘 |
 | `const PALETTE: [Color; 13]` | notrium の 13 色の石の色を、それぞれ何色に置き換えるか | 石の色のまま |
-| `const ARCHITECTURE: &str` | notrium の Graph に建つ建物。`"european"` か `"japanese"` | `"european"` |
+| `const ARCHITECTURE: &str` | notrium が Graph を描く [ui](making-ui.ja.md)。[`ui/`](../ui/) にあるファイルの名前で、`"european"` や `"japanese"` など | `"european"` |
 
 ギャラリーでは `s` で `page` を表示でき、テーマを背景にしている間は一覧の枠をそのテーマの `PALETTE` で描く。
 `panorama` と `page` は、ほかの Ratatui のウィジェットを返してもよい。

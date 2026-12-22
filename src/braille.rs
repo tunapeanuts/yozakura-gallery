@@ -12,7 +12,9 @@ const BITS: [[u8; 4]; 2] = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]];
 /// with dots in them are drawn, each in the colour of the last dot lit in
 /// it, so text and other drawings show through around the lines. The lines
 /// the themes put behind the page are drawn this way, faint behind the
-/// text. The font needs the Braille patterns.
+/// text. A cell can also be [shaded](Self::shade), as for the depth of a
+/// doorway in the buildings of notrium's Graph. The font needs the Braille
+/// patterns.
 ///
 /// Dots are counted from the top left: `x` across, `y` down. A drawing
 /// `width` cells across and `height` down holds `2 * width` dots across and
@@ -38,6 +40,7 @@ pub struct Braille {
     height: u16,
     bits: Vec<u8>,
     fg: Vec<Option<Color>>,
+    bg: Vec<Option<Color>>,
 }
 
 impl Braille {
@@ -49,6 +52,7 @@ impl Braille {
             height,
             bits: vec![0; cells],
             fg: vec![None; cells],
+            bg: vec![None; cells],
         }
     }
 
@@ -85,6 +89,15 @@ impl Braille {
                 error += dx;
                 y += sy;
             }
+        }
+    }
+
+    /// Darkens the cell at `x` across and `y` down, counted in cells, not
+    /// dots, to `color`: the cell is drawn even with no dot in it, with
+    /// `color` behind. A cell outside the drawing is let go.
+    pub fn shade(&mut self, x: i32, y: i32, color: Color) {
+        if let Some(i) = self.index(x, y) {
+            self.bg[i] = Some(color);
         }
     }
 
@@ -127,12 +140,14 @@ impl Widget for Braille {
 
 impl Widget for &Braille {
     /// Draws the cells with dots in them from the top left of `area`,
-    /// setting their symbol and colour and leaving their background. Every
-    /// other cell, and those beyond the drawing or the buffer, are left as
-    /// they are.
+    /// setting their symbol and colour, and the shaded cells, as a space
+    /// where no dot is. A shaded cell takes its shade as its background;
+    /// a cell with dots only keeps its own. Every other cell, and those
+    /// beyond the drawing or the buffer, are left as they are.
     fn render(self, area: Rect, buf: &mut Buffer) {
-        for (i, (&bits, &fg)) in self.bits.iter().zip(&self.fg).enumerate() {
-            if bits == 0 {
+        let cells = self.bits.iter().zip(self.fg.iter().zip(&self.bg));
+        for (i, (&bits, (&fg, &bg))) in cells.enumerate() {
+            if bits == 0 && bg.is_none() {
                 continue;
             }
             let x = (i % usize::from(self.width)) as u16;
@@ -143,9 +158,16 @@ impl Widget for &Braille {
             let Some(cell) = buf.cell_mut((area.x + x, area.y + y)) else {
                 continue;
             };
-            cell.set_char(char::from_u32(0x2800 + u32::from(bits)).unwrap_or(' '));
-            if let Some(fg) = fg {
-                cell.set_fg(fg);
+            if bits == 0 {
+                cell.set_char(' ');
+            } else {
+                cell.set_char(char::from_u32(0x2800 + u32::from(bits)).unwrap_or(' '));
+                if let Some(fg) = fg {
+                    cell.set_fg(fg);
+                }
+            }
+            if let Some(bg) = bg {
+                cell.set_bg(bg);
             }
         }
     }
@@ -171,6 +193,25 @@ mod tests {
         assert_eq!(buf[(2, 1)].fg, rgb(7, 7, 7));
         assert_eq!(buf[(1, 0)].symbol(), " ");
         assert_eq!(buf[(3, 0)].symbol(), "x");
+    }
+
+    #[test]
+    fn a_shaded_cell_is_drawn_with_its_shade_behind() {
+        let mut lines = Braille::new(3, 1);
+        lines.dot(0, 0, rgb(9, 9, 9));
+        lines.shade(0, 0, rgb(1, 1, 1));
+        lines.shade(1, 0, rgb(2, 2, 2));
+        lines.shade(5, 0, rgb(3, 3, 3));
+        let mut buf = Buffer::empty(Rect::new(0, 0, 3, 1));
+        buf[(1, 0)].set_symbol("x");
+        buf[(2, 0)].set_symbol("y").set_bg(rgb(4, 4, 4));
+        lines.render(buf.area, &mut buf);
+        assert_eq!(buf[(0, 0)].symbol(), "⠁");
+        assert_eq!(buf[(0, 0)].bg, rgb(1, 1, 1));
+        assert_eq!(buf[(1, 0)].symbol(), " ");
+        assert_eq!(buf[(1, 0)].bg, rgb(2, 2, 2));
+        assert_eq!(buf[(2, 0)].symbol(), "y");
+        assert_eq!(buf[(2, 0)].bg, rgb(4, 4, 4));
     }
 
     #[test]

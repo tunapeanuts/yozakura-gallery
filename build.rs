@@ -5,9 +5,10 @@
 //! this, and gets an empty list.
 //!
 //! Whatever the features, it also tells the build scripts of the programs
-//! built with this crate where `themes/` is, as `DEP_YOZAKURA_GALLERY_THEMES`,
-//! so that they can take theme files in when they are built: notrium does,
-//! for the themes it comes with.
+//! built with this crate where `themes/` and `ui/` are, as
+//! `DEP_YOZAKURA_GALLERY_THEMES` and `DEP_YOZAKURA_GALLERY_UI`, so that they
+//! can take theme and ui files in when they are built: notrium does, for
+//! the themes and the uis it comes with.
 
 use std::{
     env, fs,
@@ -62,6 +63,7 @@ fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets it"));
     println!("cargo::metadata=themes={}", root.join("themes").display());
+    println!("cargo::metadata=ui={}", root.join("ui").display());
     let listed = if env::var_os("CARGO_FEATURE_CLI").is_some() {
         themes(&root.join("themes"), &out.join("themes"))
     } else {
