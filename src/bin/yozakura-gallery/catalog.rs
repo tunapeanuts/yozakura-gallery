@@ -359,6 +359,7 @@ impl Entry {
             File::Theme(theme) => {
                 let horizon = horizon.unwrap_or(area.height / 3);
                 (theme.panorama)(area, buf, horizon, clock);
+                shown_as_drawn(buf);
             }
             File::Ui(ui) => preview::draw(ui, area, buf),
         }
@@ -379,6 +380,7 @@ impl Entry {
         }
         buf.set_style(area, Style::new().bg(self.ground()));
         (theme.page)(area, buf, clock);
+        shown_as_drawn(buf);
     }
 
     /// Whether it answers every word of a search: a word is looked for in
@@ -408,6 +410,17 @@ impl PartialEq for Entry {
 impl fmt::Debug for Entry {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.name())
+    }
+}
+
+/// Blanks each cell a theme has put a control character in, anywhere in
+/// `buf`: a terminal would act on it rather than show it, and the cells
+/// after it would not stand where they are drawn.
+fn shown_as_drawn(buf: &mut Buffer) {
+    for cell in &mut buf.content {
+        if cell.symbol().contains(char::is_control) {
+            cell.set_symbol(" ");
+        }
     }
 }
 
@@ -684,5 +697,19 @@ mod tests {
         assert_eq!(braille(&["#.", ".#", "#.", ".#"]), "\u{2895}");
         assert_eq!(braille(&["###", "...", "...", "..."]), "\u{2809}\u{2801}");
         assert_eq!(braille(&[]), "");
+    }
+
+    #[test]
+    fn a_control_character_a_theme_draws_is_not_shown() {
+        let mut buf = Buffer::empty(Rect::new(0, 0, 5, 1));
+        for (x, symbol) in ["\u{1b}[1m", "\u{7}", "a", "\u{28ff}", "東"]
+            .into_iter()
+            .enumerate()
+        {
+            buf[(x as u16, 0)].set_symbol(symbol);
+        }
+        shown_as_drawn(&mut buf);
+        let shown: Vec<&str> = buf.content.iter().map(|cell| cell.symbol()).collect();
+        assert_eq!(shown, [" ", " ", "a", "\u{28ff}", "東"]);
     }
 }

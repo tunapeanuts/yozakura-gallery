@@ -12,7 +12,7 @@ repository = "https://github.com/tunapeanuts/yozakura-gallery"
 readme = "README.md"
 keywords = ["ratatui", "tui", "terminal", "animation", "pixel-art"]
 categories = ["command-line-utilities", "rendering"]
-include = ["/src/**", "/themes/**", "/ui/**", "/examples/**", "/build.rs", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+include = ["/src/**", "/themes/**", "/ui/**", "/examples/**", "/build.rs", "/build/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [lib]
 name = "yozakura_gallery"
@@ -36,6 +36,14 @@ cli = ["dep:crossterm", "dep:time", "ratatui/crossterm"]
 ratatui = { version = "0.30", default-features = false, features = ["std"] }
 time = { version = "0.3", features = ["local-offset"], optional = true }
 crossterm = { version = "0.29", optional = true }
+
+# What build.rs reads the theme and ui files with, to check each keeps to
+# what a file may use (build/rules.rs); the tests read them the same way.
+[build-dependencies]
+proc-macro2 = { version = "1", features = ["span-locations"] }
+
+[dev-dependencies]
+proc-macro2 = { version = "1", features = ["span-locations"] }
 
 # Prebuilt binaries for `cargo binstall`, as the release workflow names them.
 [package.metadata.binstall]

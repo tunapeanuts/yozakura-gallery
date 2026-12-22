@@ -5,8 +5,10 @@
 //! file leaves nothing out, so `uis.rs` declares each where it is. The
 //! library alone needs none of this, and gets empty lists.
 //!
-//! Whatever the features, it also tells the build scripts of the programs
-//! built with this crate where `themes/` and `ui/` are, as
+//! Whatever the features, it first checks that every file in `themes/`
+//! and `ui/` keeps to what a theme or ui may use (see `build/rules.rs`),
+//! and names each line that does not. It also tells the build scripts of
+//! the programs built with this crate where `themes/` and `ui/` are, as
 //! `DEP_YOZAKURA_GALLERY_THEMES` and `DEP_YOZAKURA_GALLERY_UI`, so that they
 //! can take theme and ui files in when they are built: notrium does, for
 //! the themes and the uis it comes with.
@@ -15,6 +17,9 @@ use std::{
     env, fs,
     path::{Path, PathBuf},
 };
+
+#[path = "build/rules.rs"]
+mod rules;
 
 /// What follows each theme file in its copy: what the file leaves out comes
 /// from the gallery's defaults (an item the file declares itself comes
@@ -64,6 +69,7 @@ fn main() {
     println!("cargo::rerun-if-changed=ui");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets it"));
+    check(&root);
     println!("cargo::metadata=themes={}", root.join("themes").display());
     println!("cargo::metadata=ui={}", root.join("ui").display());
     let (themes, uis) = if env::var_os("CARGO_FEATURE_CLI").is_some() {
@@ -79,6 +85,28 @@ fn main() {
     };
     fs::write(out.join("themes.rs"), themes).expect("themes.rs is written");
     fs::write(out.join("uis.rs"), uis).expect("uis.rs is written");
+}
+
+/// Checks every theme and ui file before any is built, and stops the build
+/// with each line that uses what a file may not.
+fn check(root: &Path) {
+    let mut faults = Vec::new();
+    for shelf in ["themes", "ui"] {
+        for (name, path) in files(&root.join(shelf)) {
+            let Ok(text) = fs::read_to_string(&path) else {
+                faults.push(format!("{shelf}/{name}.rs: it is not UTF-8 text"));
+                continue;
+            };
+            for fault in rules::check(&text) {
+                faults.push(format!("{shelf}/{name}.rs:{}: {}", fault.line, fault.what));
+            }
+        }
+    }
+    assert!(
+        faults.is_empty(),
+        "\n{}\n\nA theme or ui file draws with the tools alone: see \"What a theme may use\" in docs/making-themes.md.",
+        faults.join("\n")
+    );
 }
 
 /// The Rust files in `folder`, by name, each with its name: the file's,
@@ -130,7 +158,7 @@ fn uis(folder: &Path) -> String {
         );
         let module = format!("ui_{}", name.replace('-', "_"));
         declared.push_str(&format!(
-            "#[allow(dead_code)]\n#[path = {:?}]\nmod {module};\n",
+            "#[allow(dead_code)]\n#[forbid(unsafe_code)]\n#[path = {:?}]\nmod {module};\n",
             path.display().to_string()
         ));
         listed.push_str(&format!(
@@ -159,7 +187,7 @@ fn themes(folder: &Path, copies: &Path) -> String {
         let copy = copies.join(format!("{module}.rs"));
         fs::write(&copy, format!("{text}{TAIL}")).expect("the copy is written");
         declared.push_str(&format!(
-            "#[allow(dead_code)]\n#[path = {:?}]\nmod {module};\n",
+            "#[allow(dead_code)]\n#[forbid(unsafe_code)]\n#[path = {:?}]\nmod {module};\n",
             copy.display().to_string()
         ));
         listed.push_str(&format!(

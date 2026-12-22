@@ -81,6 +81,7 @@ cargo run -- --in ui           # in the gallery, among the uis; Tab turns to the
 ```
 
 The app builds in every file in `ui/`, and draws a ui in the stone colours notrium draws its Graph in before a theme recolours it.
+A ui keeps to [what a theme may use](making-themes.md#what-a-theme-may-use), which `build.rs` checks before the app is built.
 Add the file to `UIS` in [`tests/ui.rs`](../tests/ui.rs) with a `#[path]` module, as the two there are, and run `cargo test --test ui`.
 It checks that the file says what it draws, has tags, names every kind and part, and draws each building, note alone, miniature and figure within the room above.
 Before a pull request, also run `cargo fmt` and `cargo clippy --all-targets`.
