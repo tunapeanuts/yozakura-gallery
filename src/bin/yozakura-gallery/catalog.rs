@@ -48,8 +48,9 @@ pub(crate) const STONE: [Color; 13] = [
     Color::Rgb(192, 124, 104),
 ];
 
-/// The themes here that notrium comes with, drawn by its own code. It turns
-/// away a file in its themes folder named as one of these.
+/// The themes here that notrium comes with: it builds these files in when
+/// it is built, and turns away a file in its themes folder named as one of
+/// them.
 const IN_NOTRIUM: [&str; 7] = [
     "dubrovnik",
     "edinburgh",

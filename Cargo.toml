@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2024"
 description = "A gallery of themes that move in the terminal, each a scene in one Rust file, with the tools they are drawn with as ratatui widgets and an app to search and watch them"
 rust-version = "1.88"
+# Not a native library: the name is only what lets build.rs tell the build
+# scripts of the programs built with this crate where its themes are.
+links = "yozakura-gallery"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/tunapeanuts/yozakura-gallery"
 readme = "README.md"

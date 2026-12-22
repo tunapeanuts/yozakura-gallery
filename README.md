@@ -79,7 +79,7 @@ The app needs a terminal that shows 24-bit colour, and the faint lines a font wi
   </tr>
 </table>
 
-notrium comes with these seven, so they need no file there: `notrium --theme mount-fuji` starts with one of them.
+notrium comes with these seven, built in from the files here when notrium itself is built, so they need no file in its themes folder: `notrium --theme mount-fuji` starts with one of them.
 [`moonlit-bay`](themes/moonlit-bay.rs), a bay under the moon, is the example in [Draw with the library](#draw-with-the-library) below.
 To use moonlit-bay or another theme notrium does not come with, put its file in `~/.config/notrium/themes/` and start notrium.
 notrium builds it the first time, which can take a minute, and `t` or `Ctrl+T` then comes to it after notrium's own themes.

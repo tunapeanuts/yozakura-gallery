@@ -3,6 +3,11 @@
 //! it that bring in what it leaves out, and `themes.rs` there declares
 //! them and lists them for the gallery. The library alone needs none of
 //! this, and gets an empty list.
+//!
+//! Whatever the features, it also tells the build scripts of the programs
+//! built with this crate where `themes/` is, as `DEP_YOZAKURA_GALLERY_THEMES`,
+//! so that they can take theme files in when they are built: notrium does,
+//! for the themes it comes with.
 
 use std::{
     env, fs,
@@ -56,6 +61,7 @@ fn main() {
     println!("cargo::rerun-if-changed=themes");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets it"));
+    println!("cargo::metadata=themes={}", root.join("themes").display());
     let listed = if env::var_os("CARGO_FEATURE_CLI").is_some() {
         themes(&root.join("themes"), &out.join("themes"))
     } else {
