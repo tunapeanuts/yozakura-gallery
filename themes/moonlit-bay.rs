@@ -1,22 +1,52 @@
-//! A scene of your own, drawn with the tools: a bay under the moon, with
-//! hills beyond, a village on the headland and the moon's path on the
-//! water. The clouds drift and the water shimmers; nothing blinks.
+//! A bay under the moon, with a village on the headland. Hills lie beyond
+//! and the moon's path runs on the water; the clouds drift and the water
+//! shimmers, and nothing blinks.
 //!
-//! Run it with `cargo run --example moonlit-bay`; any key leaves.
+//! See it with `yozakura-gallery moonlit-bay`. To use it in notrium, put
+//! this file in `~/.config/notrium/themes/`.
 
-use std::{
-    io,
-    time::{Duration, Instant},
-};
-
-use crossterm::event::{self, Event, KeyEventKind};
 use ratatui::style::Color;
-use yozakura_terminal::{
-    Pixels,
+use yozakura_gallery::{
+    Braille, Pixels,
     color::{mix, rgb},
     noise::{hash, noise, noise2},
     shape::{profile, smoothstep},
 };
+
+/// What the gallery finds it by.
+pub const TAGS: [&str; 4] = ["night", "moon", "sea", "village"];
+
+/// The mark beside the name in the header: four rows of Braille dots, `#`
+/// for a dot, as wide as you like, two dots to a character.
+pub const MARK: [&str; 4] = [
+    ".........##.",
+    "........#...",
+    "###.....##..",
+    "############",
+];
+
+/// What each of the stone colours notrium draws its screens in becomes:
+/// shadow, nave, apse, mortar, granite, ivory, tawny, gold, slate, sea,
+/// sand, rust and rubric.
+pub const PALETTE: [Color; 13] = [
+    rgb(8, 10, 24),
+    rgb(14, 16, 36),
+    rgb(28, 28, 58),
+    rgb(60, 58, 96),
+    rgb(140, 138, 170),
+    rgb(232, 228, 214),
+    rgb(206, 190, 150),
+    WINDOW,
+    rgb(110, 124, 170),
+    rgb(96, 130, 160),
+    rgb(180, 170, 150),
+    rgb(176, 104, 110),
+    rgb(214, 140, 130),
+];
+
+/// The buildings the Graph raises from the notes: `"european"` or
+/// `"japanese"`.
+pub const ARCHITECTURE: &str = "european";
 
 const ZENITH: Color = rgb(8, 10, 34);
 const LOW_SKY: Color = rgb(58, 46, 92);
@@ -28,28 +58,57 @@ const WINDOW: Color = rgb(250, 190, 110);
 const SEA: Color = rgb(14, 18, 42);
 
 /// The headland on the left: how far across the picture, and how high
-/// above the horizon as a share of the picture's height.
+/// above the horizon as a share of the sky.
 const HEADLAND: [(f64, f64); 5] = [
-    (0.0, 0.2),
-    (0.16, 0.17),
-    (0.27, 0.1),
-    (0.33, 0.02),
+    (0.0, 0.32),
+    (0.16, 0.27),
+    (0.27, 0.16),
+    (0.33, 0.03),
     (0.37, 0.0),
 ];
 
-/// The bay, `width` pixels across and `rows` down, at `seconds` on the
-/// clock: each pixel asks what stands there, nearest first.
-fn moonlit_bay(width: u16, rows: u16, seconds: f64) -> Pixels {
-    let bay = Bay::new(f64::from(width), f64::from(rows), seconds);
+/// The scene behind the Home screen: `width` pixels across and `rows`
+/// down, two to a row of the screen, its horizon `horizon` pixels down, at
+/// `seconds` on the clock.
+pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+    let bay = Bay::new(width, rows, horizon, seconds);
     Pixels::from_fn(width, rows, |x, row| {
         // The middle of the pixel, so that shapes sit evenly on it.
         bay.pixel(f64::from(x) + 0.5, f64::from(row) + 0.5)
     })
 }
 
+/// Faint lines behind the page: the moon and the line of the water, in
+/// Braille dots over `width` cells across and `height` down.
+pub fn page(width: u16, height: u16, _seconds: f64) -> Braille {
+    let mut lines = Braille::new(width, height);
+    let (wide, high) = (2.0 * f64::from(width), 4.0 * f64::from(height));
+    // Faint: the page's ground, a little toward the moonlight.
+    let faint = mix(PALETTE[1], MOONLIGHT, 0.22);
+    let (middle, radius) = ((wide - 0.12 * high).floor() + 0.5, 0.08 * high);
+    lines.outline(
+        (middle - radius, 0.1 * high),
+        (middle + radius, 0.1 * high + 2.0 * radius),
+        |x, y| {
+            let (dx, dy) = (
+                f64::from(x) + 0.5 - middle,
+                f64::from(y) + 0.5 - 0.1 * high - radius,
+            );
+            (dx.hypot(dy) <= radius).then_some((faint, false))
+        },
+    );
+    let water = (high - 3.0) as i32;
+    for x in 0..wide as i32 {
+        if hash(i64::from(x / 3), 0, 9) < 0.55 {
+            lines.dot(x, water, faint);
+        }
+    }
+    lines
+}
+
 /// The bay in a picture `wide` pixels across and `high` down. Everything
-/// is placed as a share of the picture, so that it keeps its look at any
-/// size.
+/// is placed as a share of the sky or of the picture, so that it keeps its
+/// look at any size.
 struct Bay {
     wide: f64,
     high: f64,
@@ -60,15 +119,17 @@ struct Bay {
 }
 
 impl Bay {
-    fn new(wide: f64, high: f64, seconds: f64) -> Self {
+    fn new(width: u16, rows: u16, horizon: u16, seconds: f64) -> Self {
+        let (wide, high) = (f64::from(width), f64::from(rows));
+        let horizon = f64::from(horizon).clamp(1.0, (high - 1.0).max(1.0));
         Self {
             wide,
             high,
-            horizon: 0.62 * high,
+            horizon,
             // The moon's middle on the middle of a pixel, so that it is
             // round however small.
-            moon: ((0.72 * wide).floor() + 0.5, (0.28 * high).floor() + 0.5),
-            radius: (0.05 * high).max(2.5),
+            moon: ((0.72 * wide).floor() + 0.5, (0.45 * horizon).floor() + 0.5),
+            radius: (0.08 * horizon).max(2.5),
             seconds,
         }
     }
@@ -86,7 +147,7 @@ impl Bay {
             return self.water(x, y);
         }
         let ridge = self.horizon
-            - self.high * (0.04 + 0.06 * noise(x / 18.0, 1) + 0.02 * noise(x / 5.0, 2));
+            - self.horizon * (0.065 + 0.1 * noise(x / 18.0, 1) + 0.03 * noise(x / 5.0, 2));
         if y >= ridge {
             // The hills fade into the haze along the horizon.
             let haze = smoothstep(ridge, self.horizon, y);
@@ -97,7 +158,7 @@ impl Bay {
 
     /// How far down the top of the headland lies at `x`.
     fn headland(&self, x: f64) -> f64 {
-        self.horizon - self.high * profile(&HEADLAND, x / self.wide)
+        self.horizon - self.horizon * profile(&HEADLAND, x / self.wide)
     }
 
     /// Whether a window is lit at `(x, y)` on the headland: a few, near
@@ -124,10 +185,10 @@ impl Bay {
         }
         let glow = 1.0 - smoothstep(self.radius, 7.0 * self.radius, distance);
         color = mix(color, MOONLIGHT, (0.35 * glow * glow) as f32);
-        // Cloud in a band around the moon, drifting slowly to the right,
+        // Cloud in a band across the sky, drifting slowly to the right,
         // lit where it passes near the moon.
-        let (high, t) = (self.high, self.seconds);
-        let band = smoothstep(0.15 * high, 0.3 * high, y) * smoothstep(0.55 * high, 0.4 * high, y);
+        let (sky, t) = (self.horizon, self.seconds);
+        let band = smoothstep(0.24 * sky, 0.48 * sky, y) * smoothstep(0.89 * sky, 0.65 * sky, y);
         let cloud = smoothstep(0.55, 0.8, noise2(x / 16.0 - t * 0.04, y / 3.0, 7)) * band;
         let lit = mix(CLOUD, MOONLIGHT, (0.6 * glow) as f32);
         mix(color, lit, (0.8 * cloud) as f32)
@@ -137,7 +198,7 @@ impl Bay {
     /// it and the moon's path on it, both broken by ripples that run with
     /// the clock.
     fn water(&self, x: f64, y: f64) -> Color {
-        let near = (y - self.horizon) / (self.high - self.horizon);
+        let near = (y - self.horizon) / (self.high - self.horizon).max(1.0);
         let mut color = mix(mix(LOW_SKY, SEA, 0.5), SEA, near.sqrt() as f32);
         let row = y.floor();
         let t = self.seconds;
@@ -162,31 +223,4 @@ impl Bay {
         let glint = smoothstep(0.55, 0.85, ripple) * path;
         mix(color, MOONLIGHT, (0.85 * glint + 0.08 * path) as f32)
     }
-}
-
-fn main() -> io::Result<()> {
-    let mut terminal = ratatui::init();
-    let start = Instant::now();
-    let result = loop {
-        let seconds = start.elapsed().as_secs_f64();
-        let drawn = terminal.draw(|frame| {
-            let area = frame.area();
-            let bay = moonlit_bay(area.width, 2 * area.height, seconds);
-            frame.render_widget(&bay, area);
-        });
-        if let Err(error) = drawn {
-            break Err(error);
-        }
-        match event::poll(Duration::from_millis(45)) {
-            Ok(true) => match event::read() {
-                Ok(Event::Key(key)) if key.kind == KeyEventKind::Press => break Ok(()),
-                Ok(_) => {}
-                Err(error) => break Err(error),
-            },
-            Ok(false) => {}
-            Err(error) => break Err(error),
-        }
-    };
-    ratatui::restore();
-    result
 }

@@ -190,7 +190,8 @@ ratatui は前のフレームと比べて変わったセルだけを送るので
 ## 場面を加える
 
 自分のアプリで場面を描くだけなら、この節の手順はいらない。
-[`examples/moonlit-bay.rs`](../examples/moonlit-bay.rs) のように、`Pixels` を返す関数を書けば足りる。
+[`themes/moonlit-bay.rs`](../themes/moonlit-bay.rs) のように、`Pixels` を返す関数を書けば足りる。
+そうした関数をテーマとして `themes/` に置けば、ギャラリーに並び、notrium でも使える（[テーマの作り方](making-themes.ja.md)）。
 このクレートの場面に加えるときは、`src/scenes/` に次の 2 つの関数を持つモジュールを作る。
 
 ```rust
@@ -201,10 +202,10 @@ pub(crate) fn sketch(buf: &mut Buffer, area: Rect, clock: f64);
 ほかに、`src/lib.rs` の `Scene` に名前と説明を持つ値を加え、`Scene::ALL` と、場面ごとの関数を呼び分ける 2 つの `match` にも書き足す。
 線画用の色の組は `src/scenes/stone.rs` に加える。
 場面の名前や数を手で書いた箇所もある。
-`src/main.rs` のヘルプ、`src/lib.rs` のクレートの説明（seven scenes）、2 つの README の場面の表、場面の数、キーの `1` から `7` である。
+`src/lib.rs` のクレートの説明（seven scenes）、`src/bin/yozakura-gallery/catalog.rs` にある、ギャラリーで場面を探すためのタグ、2 つの README の場面の表と場面の数である。
 新しい場面はここにも書き足し、表に載せる画像を `docs/images/` に置く。
 `src/lib.rs` のテストは、すべての場面をいくつかの大きさで描き、領域を埋めること、時計が同じなら同じ絵になること、1 フレームでの変化が小さいことを確かめる。
-`src/main.rs` のテストは、ヘルプがすべての場面の名前と番号のキーを挙げているかを確かめる。
+`src/bin/yozakura-gallery/` のテストは、場面の名前が重ならないこと、ヘルプがすべての場面とテーマを挙げていることを確かめる。
 
 描いている途中は、60 × 20 から 240 × 66 まで、いくつかの大きさでバッファを画像にし、並べて見比べるとよい。
 輪郭から描き始め、最も小さい大きさで確かめ、細部は描ける余地のあるところにだけ加える。

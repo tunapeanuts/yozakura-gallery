@@ -17,7 +17,7 @@ use crate::shape::smoothstep;
 /// follow each other.
 ///
 /// ```
-/// use yozakura_terminal::noise::hash;
+/// use yozakura_gallery::noise::hash;
 ///
 /// // One star in about two hundred pixels, always the same ones.
 /// let star = |x: i64, row: i64| hash(x, row, 7) < 0.005;
@@ -38,7 +38,7 @@ pub fn hash(x: i64, y: i64, salt: u64) -> f64 {
 /// quickly it wanders; add the clock to `x` and it drifts.
 ///
 /// ```
-/// use yozakura_terminal::noise::noise;
+/// use yozakura_gallery::noise::noise;
 ///
 /// // A far ridge, between 4 and 10 pixels above the horizon, with a rise
 /// // or a dip about every 12 pixels across.

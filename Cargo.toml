@@ -1,35 +1,31 @@
 [package]
-name = "yozakura-terminal"
+name = "yozakura-gallery"
 version = "0.1.0"
 edition = "2024"
-description = "Let Yozakura bloom in your terminal: tools for drawing scenes that move, as ratatui widgets, seven scenes drawn with them, and a viewer to watch them"
+description = "A gallery of scenes and themes that move in the terminal, the tools they are drawn with as ratatui widgets, and an app to search and watch them"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/tunapeanuts/yozakura-terminal"
+repository = "https://github.com/tunapeanuts/yozakura-gallery"
 readme = "README.md"
 keywords = ["ratatui", "tui", "terminal", "animation", "pixel-art"]
 categories = ["command-line-utilities", "rendering"]
-include = ["/src/**", "/examples/**", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+include = ["/src/**", "/themes/**", "/examples/**", "/build.rs", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [lib]
-name = "yozakura_terminal"
+name = "yozakura_gallery"
 
 [[bin]]
-name = "yozakura"
-path = "src/main.rs"
+name = "yozakura-gallery"
+path = "src/bin/yozakura-gallery/main.rs"
 required-features = ["cli"]
 
 [[example]]
 name = "behind-a-list"
 required-features = ["cli"]
 
-[[example]]
-name = "moonlit-bay"
-required-features = ["cli"]
-
 [features]
 default = ["cli"]
-# The `yozakura` viewer, and the terminal it needs. A program that only
+# The `yozakura-gallery` app, and the terminal it needs. A program that only
 # draws the scenes can leave it out.
 cli = ["dep:crossterm", "dep:time", "ratatui/crossterm"]
 
@@ -40,12 +36,12 @@ crossterm = { version = "0.29", optional = true }
 
 # Prebuilt binaries for `cargo binstall`, as the release workflow names them.
 [package.metadata.binstall]
-pkg-url = "{ repo }/releases/download/v{ version }/yozakura-{ version }-{ target }.tar.gz"
-bin-dir = "yozakura-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-url = "{ repo }/releases/download/v{ version }/yozakura-gallery-{ version }-{ target }.tar.gz"
+bin-dir = "yozakura-gallery-{ version }-{ target }/{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 
 [package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
-pkg-url = "{ repo }/releases/download/v{ version }/yozakura-{ version }-{ target }.zip"
+pkg-url = "{ repo }/releases/download/v{ version }/yozakura-gallery-{ version }-{ target }.zip"
 pkg-fmt = "zip"
 
 [profile.release]

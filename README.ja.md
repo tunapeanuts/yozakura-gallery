@@ -1,20 +1,110 @@
-# yozakura-terminal
+# yozakura-gallery
 
 [English](README.md) | [日本語](README.ja.md)
 
-[![CI](https://github.com/tunapeanuts/yozakura-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/tunapeanuts/yozakura-terminal/actions/workflows/ci.yml)
+[![CI](https://github.com/tunapeanuts/yozakura-gallery/actions/workflows/ci.yml/badge.svg)](https://github.com/tunapeanuts/yozakura-gallery/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#ライセンス)
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](https://www.rust-lang.org)
 
-夜桜をターミナルに咲かせる。
+ターミナルで動く場面とテーマのギャラリーです。
 
-![ターミナルで yozakura コマンドを実行した様子。夜のお堀に咲く桜と、両岸に並ぶ屋台、遠くでオレンジに光る東京タワーが映る](docs/images/yozakura.gif)
+![yozakura-gallery アプリの画面。上半分に真夜中の東京タワーと街の灯りが広がり、下の枠に場面とテーマ moonlit-bay の一覧が並ぶ。選んだ moonlit-bay について、月夜の入り江の絵、説明、タグ、notrium での使い方が表示されている](docs/images/gallery.png)
 
-ターミナルに動く場面を描くための道具です。
-どれも [ratatui](https://ratatui.rs) のウィジェットとして使えます。
-場面は画像や素材を使わず、形の計算だけで描きます。
+ここにあるものは、どれも画像や素材を使わず、形の計算だけで描いています。
 
-## 自分で描く
+- **テーマ**：[`themes/`](themes/) に 1 つずつ置いた Rust ファイルです。端末いっぱいに場面を描き、[notrium](https://github.com/tunapeanuts/notrium) のテーマとしても使えます。
+- **場面**：ライブラリに 7 つ組み込んであります。夕暮れのモン・サン＝ミシェルから東京の夜桜まであります。
+- **アプリ** `yozakura-gallery`：テーマと場面を、名前、描いたもの、タグで探し、全画面で眺められます。一覧の背景には、そのうちの 1 つがランダムに映ります。
+- **道具**：場面を描くための [ratatui](https://ratatui.rs) のウィジェットと、[テーマの作り方](docs/making-themes.ja.md) の手引きです。
+
+notrium の Graph のデザインも、今後 [`ui/`](ui/) に集めていきます。
+
+## アプリ
+
+```sh
+cargo install yozakura-gallery
+```
+
+[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) を使うと、コンパイルせずにビルド済みのバイナリを取得できます（`cargo binstall yozakura-gallery`）。
+Rust がない場合は、[Releases](https://github.com/tunapeanuts/yozakura-gallery/releases) から Linux、macOS、Windows 向けのアーカイブをダウンロードして展開し、`yozakura-gallery` を `PATH` の通った場所に置いてください。
+
+```sh
+yozakura-gallery                   # ギャラリー
+yozakura-gallery moonlit-bay       # 1 つを全画面で
+yozakura-gallery --cycle 60        # 全画面で、1 分ごとに次へ
+yozakura-gallery --search night    # 当てはまるものの一覧
+yozakura-gallery --list            # すべての一覧とタグ
+```
+
+ギャラリーでのキー：
+
+| キー | |
+| --- | --- |
+| `↑` `↓` `k` `j` | 選ぶ |
+| `/` | 名前、描いたもの、`#タグ` で探す |
+| `Enter` | 全画面で眺める |
+| `b` | 選んだものを一覧の背景にする |
+| `r` | 背景をランダムに別のものにする |
+| `q` `Esc` `Ctrl+C` | 終了 |
+
+全画面でのキー：
+
+| キー | |
+| --- | --- |
+| `→` `l` `n` / `←` `h` `p` | 次、前 |
+| `1` から `9` | 番号で選ぶ |
+| `s` | カラーと淡い線画を切り替える |
+| `Space` | 止める、また動かす |
+| `i` | 説明の帯を表示する、隠す |
+| `q` `Esc` | ギャラリーに戻る |
+
+`--sketch` を付けると淡い線画で、`--still` を付けると止まった状態で全画面表示が始まります。
+すべてのオプションは `yozakura-gallery --help` で確認できます。
+24 ビットカラーを表示できるターミナルが必要で、淡い線画には点字の文字を含むフォントも必要です。
+
+## テーマ
+
+<p align="center"><img src="docs/images/moonlit-bay.png" alt="月の下の入り江。岬の村に灯りがともり、水面に月の道が映る"></p>
+
+| テーマ | |
+| --- | --- |
+| [`moonlit-bay`](themes/moonlit-bay.rs) | 月の下の入り江と、岬の村 |
+
+notrium でテーマを使うときは、そのファイルを `~/.config/notrium/themes/` に置いて notrium を起動します。
+初回はビルドに 1 分ほどかかることがあります。
+その後は、`t` か `Ctrl+T` で notrium に入っているテーマを順に切り替えた先に、このテーマが来ます。
+
+自分のテーマは、画素ごとの色を返す関数を書いた Rust ファイル 1 つで作れます。
+基本の型、うまく描くコツ、アプリでの確かめ方は [テーマの作り方](docs/making-themes.ja.md) にまとめました。
+ギャラリーに加えるときは、`themes/` にファイルを加えるプルリクエストを開いてください。
+
+## 場面
+
+道具で何が描けるかの見本として、ライブラリに 7 つの場面を組み込んであります。
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/mont-saint-michel.png" alt="夕暮れの静かな湾の向こうのモン・サン＝ミシェル"><br><code>mont-saint-michel</code>：夕暮れの湾の向こうのモン・サン＝ミシェル</td>
+    <td width="50%" align="center"><img src="docs/images/edinburgh.png" alt="日没直後、町の屋根の向こうの岩山でライトアップされたエディンバラ城"><br><code>edinburgh</code>：日没直後、町の屋根の向こうの城</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/venice.png" alt="突き当たりにサルーテ聖堂のドームが見えるベネチアの大運河"><br><code>venice</code>：薄雲の下の大運河</td>
+    <td width="50%" align="center"><img src="docs/images/dubrovnik.png" alt="丘の上から見下ろしたドゥブロヴニクの旧市街と港"><br><code>dubrovnik</code>：夏の午後の旧市街と港</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="高い所から見た、真夜中の街の灯りの中でオレンジに光る東京タワー"><br><code>midnight-tokyo</code>：真夜中の東京タワーと街</td>
+    <td width="50%" align="center"><img src="docs/images/mount-fuji.png" alt="満開の桜の向こうの雪をかぶった富士山と、右手の五重塔"><br><code>mount-fuji</code>：春の朝、桜の向こうの富士山</td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="夜のお堀に咲く桜と、遠くの東京タワー"><br><code>yozakura</code>：東京のお堀の夜桜</td>
+    <td width="50%"></td>
+  </tr>
+</table>
+
+自分で描いた場面を、ここに加えることもできます。
+置き場所は [場面を加える](docs/techniques.ja.md#場面を加える) に書きました。
+
+## ライブラリで描く
 
 ここにある場面と同じ描き方に沿えば、山でも街でも海でも、好きな景色を同じ落ち着いた見え方で描けます。
 決まりは 3 つです。
@@ -29,12 +119,12 @@
 
 ```toml
 [dependencies]
-yozakura-terminal = { version = "0.1", default-features = false }
+yozakura-gallery = { version = "0.1", default-features = false }
 ```
 
 ```rust
 use ratatui::Frame;
-use yozakura_terminal::{
+use yozakura_gallery::{
     Pixels,
     color::{mix, rgb},
     noise::{hash, noise, noise2},
@@ -83,69 +173,9 @@ fn draw(frame: &mut Frame, seconds: f64) {
 | `noise` | `hash`、`noise`、`noise2`。乱数のように見えて毎回同じ値になるので、画面がちらつかない |
 | `shape` | 輪郭をぼかす `smoothstep`、稜線や屋根の線を引く `profile` |
 
-<p align="center"><img src="docs/images/moonlit-bay.png" alt="月の下の入り江。岬の村に灯りがともり、水面に月の道が映る"></p>
-
-[`examples/moonlit-bay.rs`](examples/moonlit-bay.rs) は、この道具だけで 1 つの場面を描いた例です（`cargo run --example moonlit-bay` で動きます）。
 どの大きさでも崩れない構図の決め方から、1 フレームを軽く保つ工夫までは、[場面の描き方](docs/techniques.ja.md) にまとめました。
 
-## 場面
-
-この道具で何が描けるかの見本として、7 つの場面を収めています。
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/mont-saint-michel.png" alt="夕暮れの静かな湾の向こうのモン・サン＝ミシェル"><br><code>mont-saint-michel</code>：夕暮れの湾の向こうのモン・サン＝ミシェル</td>
-    <td width="50%" align="center"><img src="docs/images/edinburgh.png" alt="日没直後、町の屋根の向こうの岩山でライトアップされたエディンバラ城"><br><code>edinburgh</code>：日没直後、町の屋根の向こうの城</td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/venice.png" alt="突き当たりにサルーテ聖堂のドームが見えるベネチアの大運河"><br><code>venice</code>：薄雲の下の大運河</td>
-    <td width="50%" align="center"><img src="docs/images/dubrovnik.png" alt="丘の上から見下ろしたドゥブロヴニクの旧市街と港"><br><code>dubrovnik</code>：夏の午後の旧市街と港</td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="高い所から見た、真夜中の街の灯りの中でオレンジに光る東京タワー"><br><code>midnight-tokyo</code>：真夜中の東京タワーと街</td>
-    <td width="50%" align="center"><img src="docs/images/mount-fuji.png" alt="満開の桜の向こうの雪をかぶった富士山と、右手の五重塔"><br><code>mount-fuji</code>：春の朝、桜の向こうの富士山</td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="夜のお堀に咲く桜と、遠くの東京タワー"><br><code>yozakura</code>：東京のお堀の夜桜</td>
-    <td width="50%"></td>
-  </tr>
-</table>
-
-自分で描いた場面を、ここに加えることもできます。
-置き場所は [場面を加える](docs/techniques.ja.md#場面を加える) に書きました。
-
-### 眺める
-
-`yozakura` コマンドで、場面を全画面に表示できます。
-
-```sh
-cargo install yozakura-terminal
-```
-
-[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) を使うと、コンパイルせずにビルド済みのバイナリを取得できます（`cargo binstall yozakura-terminal`）。
-Rust がない場合は、[Releases](https://github.com/tunapeanuts/yozakura-terminal/releases) から Linux、macOS、Windows 向けのアーカイブをダウンロードして展開し、`yozakura` を `PATH` の通った場所に置いてください。
-
-```sh
-yozakura              # 夜桜
-yozakura edinburgh    # 名前で場面を選ぶ
-yozakura --cycle 60   # 1 分ごとに次の場面へ
-yozakura --list       # 場面の一覧
-```
-
-| キー | |
-| --- | --- |
-| `→` `l` `n` / `←` `h` `p` | 次の場面、前の場面 |
-| `1` から `7` | 番号で場面を選ぶ |
-| `s` | カラーと淡い線画を切り替える |
-| `Space` | 場面を止める、また動かす |
-| `i` | 説明の帯を表示する、隠す |
-| `q` `Esc` `Ctrl+C` | 終了 |
-
-`--sketch` を付けると淡い線画で始まり、`--still` を付けると止まった状態で始まります。
-すべてのオプションは `yozakura --help` で確認できます。
-線画（スケッチ）には点字の文字を含むフォントが必要です。
-
-### アプリに組み込む
+### 場面を自分のアプリに組み込む
 
 `Panorama` は領域全体に場面を描きます。
 時計（秒）を実際の時間に合わせて進めると、場面が動きます。
@@ -154,7 +184,7 @@ yozakura --list       # 場面の一覧
 
 ```rust
 use ratatui::Frame;
-use yozakura_terminal::{Panorama, Scene};
+use yozakura_gallery::{Panorama, Scene};
 
 fn draw(frame: &mut Frame, seconds: f64) {
     let view = Panorama::new(Scene::Edinburgh).clock(seconds);
@@ -174,7 +204,7 @@ fn draw(frame: &mut Frame, seconds: f64) {
 
 ```rust
 use ratatui::{Frame, style::Style};
-use yozakura_terminal::{Scene, Sketch};
+use yozakura_gallery::{Scene, Sketch};
 
 fn draw(frame: &mut Frame, seconds: f64) {
     let area = frame.area();

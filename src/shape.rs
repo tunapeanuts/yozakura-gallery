@@ -7,7 +7,7 @@
 /// `to` for a value that falls instead.
 ///
 /// ```
-/// use yozakura_terminal::shape::smoothstep;
+/// use yozakura_gallery::shape::smoothstep;
 ///
 /// // A moon's glow: full at its edge, 8 pixels across, gone 30 out.
 /// let glow = |distance: f64| 1.0 - smoothstep(4.0, 30.0, distance);
@@ -25,7 +25,7 @@ pub fn smoothstep(from: f64, to: f64, x: f64) -> f64 {
 /// last. With no points it is not a number.
 ///
 /// ```
-/// use yozakura_terminal::shape::profile;
+/// use yozakura_gallery::shape::profile;
 ///
 /// // A headland: rising from the shore to its top, then dropping to a
 /// // cliff.
