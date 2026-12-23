@@ -23,9 +23,11 @@
 //! are the range along the foot and the curtains over it, rays rising from
 //! their edges.
 //!
-//! The view is laid out in its own heights, across from the middle of the
-//! screen, near which the peak stands; a wider screen shows more of the
-//! range, the sky and the village on either side. Each curtain of the
+//! The view is as tall as the screen, whatever horizon it is given, so the
+//! far shore lies a sixth of the way up any screen and the village keeps
+//! to its foot. Across, it is laid out from the middle of the screen, near
+//! which the peak stands, and a wider screen shows more of the range, the
+//! sky and the village on either side. Each curtain of the
 //! aurora is the line of its lower edge across the sky: its light is
 //! sharpest at the edge, rises from it in rays, and fades upward. The view
 //! holds still but for the sky and the water, so it is worked out once for
@@ -138,13 +140,10 @@ fn apart((x, y): (f64, f64), from: (f64, f64), to: (f64, f64)) -> f64 {
     (x - from.0 - along * dx).hypot(y - from.1 - along * dy)
 }
 
-/// How far down the view whatever covers its foreground begins, as a share
-/// of the view's height: most of the aurora stands above it, as the aurora
-/// is what the view is of, and the mountains and the village lie low below.
-const COVER: f64 = 0.52;
 /// How far down the view the water meets the far shore, at the foot of the
-/// mountains.
-const SHORE: f64 = 0.84;
+/// mountains: a sixth of the way up, low under the aurora, which is what
+/// the view is of.
+const SHORE: f64 = 0.833;
 
 /// The peaks of the range along the far shore, front to back: how far
 /// across from the middle of the screen, in the view's heights, how high
@@ -339,52 +338,52 @@ fn hue(up: f64) -> Color {
 /// The top of the shore the village stands on, across: a low spit of rock
 /// on the left, and the ground rising a little to the right.
 const LAND: [(f64, f64); 8] = [
-    (-0.3, 0.912),
-    (-0.27, 0.911),
-    (-0.08, 0.912),
-    (-0.06, 0.918),
-    (0.2, 0.918),
-    (0.5, 0.917),
-    (0.8, 0.913),
-    (2.0, 0.911),
+    (-0.3, 0.902),
+    (-0.27, 0.901),
+    (-0.08, 0.902),
+    (-0.06, 0.908),
+    (0.2, 0.908),
+    (0.5, 0.907),
+    (0.8, 0.903),
+    (2.0, 0.901),
 ];
 
 /// The water's edge along the near shore, going down: how far down, and
 /// how far across. The spit reaches out at the top, a snowy point below it,
 /// and the shore runs in under the house on posts.
 const EDGE: [(f64, f64); 13] = [
-    (0.911, -0.293),
-    (0.921, -0.29),
-    (0.923, -0.183),
-    (0.934, -0.2),
-    (0.945, -0.09),
-    (0.949, 0.12),
-    (0.956, 0.2),
-    (0.964, 0.17),
-    (0.971, 0.12),
-    (0.987, 0.1),
-    (1.007, 0.08),
-    (1.087, 0.16),
-    (1.206, 0.3),
+    (0.901, -0.293),
+    (0.911, -0.29),
+    (0.913, -0.183),
+    (0.924, -0.2),
+    (0.935, -0.09),
+    (0.939, 0.12),
+    (0.946, 0.2),
+    (0.954, 0.17),
+    (0.961, 0.12),
+    (0.977, 0.1),
+    (0.997, 0.08),
+    (1.077, 0.16),
+    (1.196, 0.3),
 ];
 
 /// The road through the village, lit by its lamps: across, and how far
 /// down.
 const ROAD: [(f64, f64); 6] = [
-    (0.33, 0.938),
-    (0.5, 0.942),
-    (0.7, 0.95),
-    (0.915, 0.964),
-    (1.3, 0.979),
-    (2.4, 0.997),
+    (0.33, 0.928),
+    (0.5, 0.932),
+    (0.7, 0.94),
+    (0.915, 0.954),
+    (1.3, 0.969),
+    (2.4, 0.987),
 ];
 
 /// Rocks in the water, a snowy islet in front and two small ones, one under
 /// the house on posts: the middle, and half how wide and how tall.
 const ROCKS: [(f64, f64, f64, f64); 3] = [
-    (-0.28, 0.993, 0.086, 0.017),
-    (-0.35, 0.917, 0.01, 0.004),
-    (0.24, 0.965, 0.032, 0.008),
+    (-0.28, 0.983, 0.086, 0.017),
+    (-0.35, 0.907, 0.01, 0.004),
+    (0.24, 0.955, 0.032, 0.008),
 ];
 
 /// Which way a house's roof lies.
@@ -416,7 +415,7 @@ const NEAR: [House; 2] = [
     House {
         left: 0.204,
         right: 0.238,
-        base: 0.949,
+        base: 0.939,
         wall: 0.017,
         roof: 0.012,
         kind: Roof::Gable,
@@ -425,7 +424,7 @@ const NEAR: [House; 2] = [
     House {
         left: 0.24,
         right: 0.286,
-        base: 0.952,
+        base: 0.942,
         wall: 0.021,
         roof: 0.017,
         kind: Roof::Gable,
@@ -438,7 +437,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: -0.06,
         right: -0.018,
-        base: 0.92,
+        base: 0.91,
         wall: 0.012,
         roof: 0.008,
         kind: Roof::Long,
@@ -447,7 +446,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: 0.618,
         right: 0.671,
-        base: 0.92,
+        base: 0.91,
         wall: 0.014,
         roof: 0.009,
         kind: Roof::Long,
@@ -456,7 +455,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: 0.103,
         right: 0.135,
-        base: 0.919,
+        base: 0.909,
         wall: 0.018,
         roof: 0.012,
         kind: Roof::Gable,
@@ -465,7 +464,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: 0.47,
         right: 0.5,
-        base: 0.918,
+        base: 0.908,
         wall: 0.012,
         roof: 0.009,
         kind: Roof::Gable,
@@ -474,7 +473,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: 0.224,
         right: 0.264,
-        base: 0.918,
+        base: 0.908,
         wall: 0.016,
         roof: 0.008,
         kind: Roof::Long,
@@ -483,7 +482,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: 0.057,
         right: 0.077,
-        base: 0.918,
+        base: 0.908,
         wall: 0.01,
         roof: 0.007,
         kind: Roof::Gable,
@@ -492,7 +491,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: 0.535,
         right: 0.594,
-        base: 0.916,
+        base: 0.906,
         wall: 0.018,
         roof: 0.012,
         kind: Roof::Long,
@@ -501,7 +500,7 @@ const VILLAGE: [House; 8] = [
     House {
         left: 0.287,
         right: 0.326,
-        base: 0.915,
+        base: 0.905,
         wall: 0.017,
         roof: 0.012,
         kind: Roof::Gable,
@@ -512,21 +511,21 @@ const VILLAGE: [House; 8] = [
 /// The lamps of the village, each its lamp's place: across, and how far
 /// down.
 const LAMPS: [(f64, f64); 6] = [
-    (0.046, 0.901),
-    (0.172, 0.903),
-    (0.205, 0.903),
-    (0.42, 0.902),
-    (0.47, 0.915),
-    (0.805, 0.915),
+    (0.046, 0.891),
+    (0.172, 0.893),
+    (0.205, 0.893),
+    (0.42, 0.892),
+    (0.47, 0.905),
+    (0.805, 0.905),
 ];
 
 /// The bare birches in the snow: across, where each stands, and how tall.
 const BIRCHES: [(f64, f64, f64); 5] = [
-    (0.6, 0.993, 0.101),
-    (0.73, 0.995, 0.076),
-    (0.81, 0.991, 0.096),
-    (0.43, 0.943, 0.038),
-    (0.5, 0.941, 0.034),
+    (0.6, 0.983, 0.101),
+    (0.73, 0.985, 0.076),
+    (0.81, 0.981, 0.096),
+    (0.43, 0.933, 0.038),
+    (0.5, 0.931, 0.034),
 ];
 
 impl House {
@@ -655,9 +654,9 @@ enum Paint {
     Water(Color, f64),
 }
 
-/// A view laid out: the size and horizon it was laid out for, and what
-/// each pixel of it is.
-type Laid = ((u16, u16, u16), Vec<Paint>);
+/// A view laid out: the size it was laid out for, and what each pixel of
+/// it is.
+type Laid = ((u16, u16), Vec<Paint>);
 
 thread_local! {
     /// The view as last laid out: most of it holds still, and is worked
@@ -665,8 +664,8 @@ thread_local! {
     static LAID: RefCell<Option<Laid>> = const { RefCell::new(None) };
 }
 
-/// Everything in the view, laid out for a screen `width` cells across with
-/// its foreground beginning a little below `horizon` rows down.
+/// Everything in the view, laid out for a screen `width` cells across and
+/// `rows` pixels down.
 struct View {
     /// Pixels to the view's height, and the middle of the screen in pixels.
     tall: f64,
@@ -679,12 +678,9 @@ struct View {
 }
 
 impl View {
-    fn new(width: u16, horizon: u16) -> Self {
+    fn new(width: u16, rows: u16) -> Self {
         let width = f64::from(width);
-        // Whatever covers the view's foreground, as a list, begins 17/11
-        // of `horizon` down.
-        let cover = 2.0 * f64::from(horizon) * 17.0 / 11.0;
-        let tall = (cover / COVER).min(width / 1.6).max(8.0);
+        let tall = f64::from(rows);
         let mut houses = VILLAGE.to_vec();
         let mut lamps = LAMPS.to_vec();
         let mut birches = BIRCHES.to_vec();
@@ -831,7 +827,7 @@ impl View {
         if u < edge {
             return None;
         }
-        let rocky = smoothstep(0.08, 0.0, u) * smoothstep(0.921, 0.931, b);
+        let rocky = smoothstep(0.08, 0.0, u) * smoothstep(0.911, 0.921, b);
         if (u - edge) / pixel < 1.5
             || (b - top) / pixel < 0.8
             || noise2(x / 6.0, y / 3.0, 27) < 0.02 + 0.25 * rocky
@@ -843,7 +839,7 @@ impl View {
             });
         }
         let drift = noise2(x / 7.0, y / 2.5, 23);
-        let near = smoothstep(0.918, 1.0, b);
+        let near = smoothstep(0.908, 0.99, b);
         let snow = mix(SNOW.0, SNOW.1, (0.45 + 0.25 * drift + 0.25 * near) as f32);
         let road = profile(&ROAD, u);
         let half = (0.004_f64).max(0.6 * pixel);
@@ -1005,17 +1001,16 @@ impl View {
 }
 
 /// The view across the fjord, `width` pixels across and `rows` down, two
-/// to a cell, its foreground beginning a little below `horizon` pixels
-/// down, at `seconds` on the clock.
-pub fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
+/// to a cell, at `seconds` on the clock. It is laid out to the screen's
+/// height, so it takes no notice of where its horizon is asked to be.
+pub fn panorama(width: u16, rows: u16, _horizon: u16, seconds: f64) -> Pixels {
     let area = Rect::new(0, 0, width, rows / 2);
     if area.width < 24 || area.height < 6 {
         return Pixels::new(width, rows, PALETTE[1]);
     }
-    let horizon = (horizon / 2).min(area.height - 1);
-    let view = View::new(area.width, horizon);
+    let view = View::new(area.width, 2 * area.height);
     let (width, rows) = (usize::from(area.width), 2 * usize::from(area.height));
-    let key = (area.width, area.height, horizon);
+    let key = (area.width, area.height);
     LAID.with_borrow_mut(|laid| {
         if laid.as_ref().is_none_or(|(at, _)| *at != key) {
             let paints = (0..rows * width)
