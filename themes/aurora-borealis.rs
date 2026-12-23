@@ -12,15 +12,16 @@
 //! into the dark toward the top left and the other to the right, where it
 //! joins a long arc across the sky. Each rises in rays from a bright lower
 //! edge and fades through green and teal to a faint violet, and the dark
-//! between the two on the left is faintly violet too. Under them a range of
-//! snow-covered mountains runs along the far shore, with a sharp peak near
-//! the middle, its steep face to the left dark with rock. The water on the
-//! left is dark, with the aurora in it. On the right the village stands on
-//! its snowy shore: red, white, ochre and cream houses with snow on their
-//! roofs and lit windows, lamps along a road that glows warm, a red house
-//! on posts at the water's edge in front, and bare birches in the snow. The
-//! lines behind the page are the range along the foot and the curtains over
-//! it, rays rising from their edges.
+//! between the two on the left is faintly violet too. Low under them, dim
+//! in the dark, a range of snow-covered mountains runs along the far shore,
+//! with a sharp peak near the middle, its steep face to the left dark with
+//! rock. The water below is dark, with the aurora in it, and along the foot
+//! of the view on the right the village stands low on its snowy shore: red,
+//! white, ochre and cream houses with snow on their roofs and lit windows,
+//! lamps along a road that glows warm, a red house on posts at the water's
+//! edge in front, and bare birches in the snow. The lines behind the page
+//! are the range along the foot and the curtains over it, rays rising from
+//! their edges.
 //!
 //! The view is laid out in its own heights, across from the middle of the
 //! screen, near which the peak stands; a wider screen shows more of the
@@ -138,48 +139,48 @@ fn apart((x, y): (f64, f64), from: (f64, f64), to: (f64, f64)) -> f64 {
 }
 
 /// How far down the view whatever covers its foreground begins, as a share
-/// of the view's height: the aurora stands above it, and the mountains
-/// and the village below, as the aurora is what the view is of.
+/// of the view's height: most of the aurora stands above it, as the aurora
+/// is what the view is of, and the mountains and the village lie low below.
 const COVER: f64 = 0.52;
 /// How far down the view the water meets the far shore, at the foot of the
 /// mountains.
-const SHORE: f64 = 0.68;
+const SHORE: f64 = 0.84;
 
 /// The peaks of the range along the far shore, front to back: how far
 /// across from the middle of the screen, in the view's heights, how high
 /// above the water, and how far its foot reaches to the left and to the
 /// right. The sharp peak near the middle stands in front.
 const PEAKS: [(f64, f64, f64, f64); 26] = [
-    (-0.037, 0.17, 0.1, 0.16),
-    (0.1, 0.108, 0.14, 0.14),
-    (0.24, 0.102, 0.13, 0.14),
-    (-0.13, 0.065, 0.09, 0.08),
-    (-0.25, 0.064, 0.1, 0.09),
-    (-0.33, 0.077, 0.1, 0.1),
-    (-0.48, 0.079, 0.12, 0.1),
-    (-0.62, 0.079, 0.1, 0.12),
-    (-0.695, 0.102, 0.12, 0.1),
-    (-0.82, 0.085, 0.12, 0.12),
-    (-0.93, 0.068, 0.1, 0.13),
-    (0.36, 0.074, 0.12, 0.12),
-    (0.45, 0.068, 0.12, 0.12),
-    (0.6, 0.09, 0.13, 0.13),
-    (0.7, 0.124, 0.17, 0.15),
-    (0.86, 0.158, 0.28, 0.22),
-    (1.05, 0.119, 0.18, 0.16),
-    (1.25, 0.09, 0.16, 0.18),
-    (1.45, 0.113, 0.18, 0.16),
-    (1.7, 0.085, 0.16, 0.16),
-    (1.95, 0.108, 0.18, 0.18),
-    (-1.1, 0.09, 0.16, 0.16),
-    (-1.3, 0.074, 0.16, 0.16),
-    (-1.5, 0.102, 0.18, 0.16),
-    (-1.75, 0.085, 0.16, 0.18),
-    (-2.0, 0.108, 0.18, 0.16),
+    (-0.037, 0.136, 0.1, 0.16),
+    (0.1, 0.086, 0.14, 0.14),
+    (0.24, 0.082, 0.13, 0.14),
+    (-0.13, 0.052, 0.09, 0.08),
+    (-0.25, 0.051, 0.1, 0.09),
+    (-0.33, 0.062, 0.1, 0.1),
+    (-0.48, 0.063, 0.12, 0.1),
+    (-0.62, 0.063, 0.1, 0.12),
+    (-0.695, 0.082, 0.12, 0.1),
+    (-0.82, 0.068, 0.12, 0.12),
+    (-0.93, 0.054, 0.1, 0.13),
+    (0.36, 0.059, 0.12, 0.12),
+    (0.45, 0.054, 0.12, 0.12),
+    (0.6, 0.072, 0.13, 0.13),
+    (0.7, 0.099, 0.17, 0.15),
+    (0.86, 0.126, 0.28, 0.22),
+    (1.05, 0.095, 0.18, 0.16),
+    (1.25, 0.072, 0.16, 0.18),
+    (1.45, 0.09, 0.18, 0.16),
+    (1.7, 0.068, 0.16, 0.16),
+    (1.95, 0.086, 0.18, 0.18),
+    (-1.1, 0.072, 0.16, 0.16),
+    (-1.3, 0.059, 0.16, 0.16),
+    (-1.5, 0.082, 0.18, 0.16),
+    (-1.75, 0.068, 0.16, 0.18),
+    (-2.0, 0.086, 0.18, 0.16),
 ];
 
 /// The low foot of the range between its peaks, above the water.
-const FOOT: f64 = 0.035;
+const FOOT: f64 = 0.012;
 
 /// How high the peak `(middle, high, left, right)` stands above the water at
 /// `u` across: rising from its foot on either side, steeper toward its top,
@@ -221,51 +222,51 @@ struct Curtain {
 const CURTAINS: [Curtain; 3] = [
     Curtain {
         edge: &[
-            (-1.4, -0.3),
-            (-1.05, -0.12),
+            (-1.4, -0.37),
+            (-1.05, -0.148),
             (-0.85, 0.0),
-            (-0.7, 0.11),
-            (-0.58, 0.22),
-            (-0.47, 0.33),
-            (-0.38, 0.44),
-            (-0.3, 0.55),
-            (-0.22, 0.66),
+            (-0.7, 0.136),
+            (-0.58, 0.272),
+            (-0.47, 0.408),
+            (-0.38, 0.543),
+            (-0.3, 0.679),
+            (-0.22, 0.815),
         ],
-        bright: (0.6, 1.1),
-        rise: 0.46,
+        bright: (0.6, 1.359),
+        rise: 0.57,
         edge_light: 0.45,
         body: 1.0,
         salt: 1,
     },
     Curtain {
         edge: &[
-            (-0.46, 0.72),
-            (-0.32, 0.64),
-            (-0.21, 0.53),
-            (-0.13, 0.45),
-            (-0.06, 0.4),
-            (0.02, 0.385),
+            (-0.46, 0.889),
+            (-0.32, 0.79),
+            (-0.21, 0.655),
+            (-0.13, 0.556),
+            (-0.06, 0.494),
+            (0.02, 0.475),
         ],
-        bright: (1.2, 0.9),
-        rise: 0.26,
+        bright: (1.2, 1.112),
+        rise: 0.32,
         edge_light: 1.0,
         body: 0.9,
         salt: 2,
     },
     Curtain {
         edge: &[
-            (-0.1, 0.5),
-            (0.0, 0.465),
-            (0.1, 0.45),
-            (0.25, 0.44),
-            (0.45, 0.435),
-            (0.7, 0.44),
-            (1.0, 0.445),
-            (1.5, 0.45),
-            (2.4, 0.455),
+            (-0.1, 0.618),
+            (0.0, 0.574),
+            (0.1, 0.556),
+            (0.25, 0.543),
+            (0.45, 0.537),
+            (0.7, 0.543),
+            (1.0, 0.55),
+            (1.5, 0.556),
+            (2.4, 0.562),
         ],
-        bright: (1.05, 0.85),
-        rise: 0.46,
+        bright: (1.05, 1.05),
+        rise: 0.57,
         edge_light: 1.0,
         body: 0.9,
         salt: 3,
@@ -305,10 +306,10 @@ impl Curtain {
         if above < 0.0 {
             // A sharp lower edge, and a soft glow below it.
             let under = -above;
-            let glow = 0.4 * (1.0 - smoothstep(0.0, 0.12, under)).powf(1.5);
+            let glow = 0.32 * (1.0 - smoothstep(0.0, 0.14, under)).powf(1.5);
             let line = (-under / (0.004_f64).max(1.2 * pixel)).exp();
             let light = self.edge_light * line * (0.6 + 0.5 * rays) + glow;
-            return Some((strength * light, -under / 0.12));
+            return Some((strength * light, -under / 0.14));
         }
         let up = above / self.rise;
         let body = 1.0 - smoothstep(0.3, 1.0, up);
@@ -338,52 +339,52 @@ fn hue(up: f64) -> Color {
 /// The top of the shore the village stands on, across: a low spit of rock
 /// on the left, and the ground rising a little to the right.
 const LAND: [(f64, f64); 8] = [
-    (-0.3, 0.714),
-    (-0.27, 0.711),
-    (-0.08, 0.713),
-    (-0.06, 0.73),
-    (0.2, 0.732),
-    (0.5, 0.727),
-    (0.8, 0.716),
-    (2.0, 0.71),
+    (-0.3, 0.912),
+    (-0.27, 0.911),
+    (-0.08, 0.912),
+    (-0.06, 0.918),
+    (0.2, 0.918),
+    (0.5, 0.917),
+    (0.8, 0.913),
+    (2.0, 0.911),
 ];
 
 /// The water's edge along the near shore, going down: how far down, and
 /// how far across. The spit reaches out at the top, a snowy point below it,
 /// and the shore runs in under the house on posts.
 const EDGE: [(f64, f64); 13] = [
-    (0.71, -0.293),
-    (0.741, -0.29),
-    (0.745, -0.183),
-    (0.781, -0.2),
-    (0.813, -0.09),
-    (0.825, 0.12),
-    (0.846, 0.2),
-    (0.87, 0.17),
-    (0.891, 0.12),
-    (0.939, 0.1),
-    (1.0, 0.08),
-    (1.242, 0.16),
-    (1.604, 0.3),
+    (0.911, -0.293),
+    (0.921, -0.29),
+    (0.923, -0.183),
+    (0.934, -0.2),
+    (0.945, -0.09),
+    (0.949, 0.12),
+    (0.956, 0.2),
+    (0.964, 0.17),
+    (0.971, 0.12),
+    (0.987, 0.1),
+    (1.007, 0.08),
+    (1.087, 0.16),
+    (1.206, 0.3),
 ];
 
 /// The road through the village, lit by its lamps: across, and how far
 /// down.
 const ROAD: [(f64, f64); 6] = [
-    (0.33, 0.792),
-    (0.5, 0.804),
-    (0.7, 0.828),
-    (0.915, 0.87),
-    (1.3, 0.916),
-    (2.4, 0.97),
+    (0.33, 0.938),
+    (0.5, 0.942),
+    (0.7, 0.95),
+    (0.915, 0.964),
+    (1.3, 0.979),
+    (2.4, 0.997),
 ];
 
 /// Rocks in the water, a snowy islet in front and two small ones, one under
 /// the house on posts: the middle, and half how wide and how tall.
 const ROCKS: [(f64, f64, f64, f64); 3] = [
-    (-0.28, 0.958, 0.144, 0.042),
-    (-0.35, 0.728, 0.012, 0.005),
-    (0.24, 0.873, 0.058, 0.013),
+    (-0.28, 0.993, 0.086, 0.017),
+    (-0.35, 0.917, 0.01, 0.004),
+    (0.24, 0.965, 0.032, 0.008),
 ];
 
 /// Which way a house's roof lies.
@@ -413,20 +414,20 @@ struct House {
 /// small gable in front of a larger one.
 const NEAR: [House; 2] = [
     House {
-        left: 0.17,
-        right: 0.233,
-        base: 0.825,
-        wall: 0.031,
-        roof: 0.022,
+        left: 0.204,
+        right: 0.238,
+        base: 0.949,
+        wall: 0.017,
+        roof: 0.012,
         kind: Roof::Gable,
         walls: 0,
     },
     House {
-        left: 0.236,
-        right: 0.32,
-        base: 0.835,
-        wall: 0.039,
-        roof: 0.03,
+        left: 0.24,
+        right: 0.286,
+        base: 0.952,
+        wall: 0.021,
+        roof: 0.017,
         kind: Roof::Gable,
         walls: 0,
     },
@@ -435,74 +436,74 @@ const NEAR: [House; 2] = [
 /// The village behind it, nearest first.
 const VILLAGE: [House; 8] = [
     House {
-        left: -0.064,
-        right: -0.014,
-        base: 0.738,
+        left: -0.06,
+        right: -0.018,
+        base: 0.92,
+        wall: 0.012,
+        roof: 0.008,
+        kind: Roof::Long,
+        walls: 0,
+    },
+    House {
+        left: 0.618,
+        right: 0.671,
+        base: 0.92,
         wall: 0.014,
         roof: 0.009,
         kind: Roof::Long,
         walls: 0,
     },
     House {
-        left: 0.613,
-        right: 0.676,
-        base: 0.737,
-        wall: 0.017,
-        roof: 0.011,
-        kind: Roof::Long,
-        walls: 0,
-    },
-    House {
-        left: 0.1,
-        right: 0.138,
-        base: 0.733,
-        wall: 0.021,
-        roof: 0.014,
+        left: 0.103,
+        right: 0.135,
+        base: 0.919,
+        wall: 0.018,
+        roof: 0.012,
         kind: Roof::Gable,
         walls: 1,
     },
     House {
-        left: 0.467,
-        right: 0.503,
-        base: 0.731,
-        wall: 0.014,
-        roof: 0.011,
-        kind: Roof::Gable,
-        walls: 1,
-    },
-    House {
-        left: 0.22,
-        right: 0.268,
-        base: 0.731,
-        wall: 0.019,
+        left: 0.47,
+        right: 0.5,
+        base: 0.918,
+        wall: 0.012,
         roof: 0.009,
+        kind: Roof::Gable,
+        walls: 1,
+    },
+    House {
+        left: 0.224,
+        right: 0.264,
+        base: 0.918,
+        wall: 0.016,
+        roof: 0.008,
         kind: Roof::Long,
         walls: 2,
     },
     House {
-        left: 0.055,
-        right: 0.079,
-        base: 0.73,
-        wall: 0.012,
-        roof: 0.008,
+        left: 0.057,
+        right: 0.077,
+        base: 0.918,
+        wall: 0.01,
+        roof: 0.007,
         kind: Roof::Gable,
         walls: 3,
     },
     House {
-        left: 0.53,
-        right: 0.599,
-        base: 0.724,
-        wall: 0.021,
-        roof: 0.014,
+        left: 0.535,
+        right: 0.594,
+        base: 0.916,
+        wall: 0.018,
+        roof: 0.012,
         kind: Roof::Long,
         walls: 0,
     },
     House {
-        left: 0.284,
-        right: 0.329,
-        base: 0.721,
-        wall: 0.02,
-        roof: 0.014,
+        left: 0.287,
+        right: 0.326,
+        base: 0.915,
+        wall: 0.017,
+        roof: 0.012,
         kind: Roof::Gable,
         walls: 3,
     },
@@ -511,21 +512,21 @@ const VILLAGE: [House; 8] = [
 /// The lamps of the village, each its lamp's place: across, and how far
 /// down.
 const LAMPS: [(f64, f64); 6] = [
-    (0.046, 0.716),
-    (0.172, 0.722),
-    (0.205, 0.72),
-    (0.42, 0.717),
-    (0.47, 0.758),
-    (0.805, 0.758),
+    (0.046, 0.901),
+    (0.172, 0.903),
+    (0.205, 0.903),
+    (0.42, 0.902),
+    (0.47, 0.915),
+    (0.805, 0.915),
 ];
 
 /// The bare birches in the snow: across, where each stands, and how tall.
 const BIRCHES: [(f64, f64, f64); 5] = [
-    (0.6, 0.958, 0.134),
-    (0.73, 0.964, 0.102),
-    (0.81, 0.952, 0.128),
-    (0.43, 0.807, 0.051),
-    (0.5, 0.8, 0.045),
+    (0.6, 0.993, 0.101),
+    (0.73, 0.995, 0.076),
+    (0.81, 0.991, 0.096),
+    (0.43, 0.943, 0.038),
+    (0.5, 0.941, 0.034),
 ];
 
 impl House {
@@ -693,14 +694,14 @@ impl View {
         let (mut u, mut i) = (0.7, 0);
         while u < reach {
             let roll = |k: i64| hash(i, k, 41);
-            let wide = 0.034 + 0.027 * roll(0);
+            let wide = 0.029 + 0.023 * roll(0);
             if roll(1) < 0.7 - 0.3 * smoothstep(0.8, 1.6, u) {
                 let ground = profile(&LAND, u + 0.5 * wide);
-                let wall = 0.013 + 0.008 * roll(3);
+                let wall = 0.011 + 0.007 * roll(3);
                 houses.push(House {
                     left: u,
                     right: u + wide,
-                    base: ground + 0.006 + 0.019 * roll(2),
+                    base: ground + 0.002 + 0.006 * roll(2),
                     wall,
                     roof: (0.5 + 0.3 * roll(4)) * wall,
                     kind: if roll(5) < 0.5 {
@@ -713,14 +714,14 @@ impl View {
             }
             if roll(7) < 0.45 {
                 let at = u + wide + 0.015;
-                lamps.push((at, profile(&LAND, at) + 0.006));
+                lamps.push((at, profile(&LAND, at) - 0.01));
             }
             if roll(9) < 0.5 {
                 let at = u + 0.05 * roll(10);
-                let base = profile(&ROAD, at) + 0.025 + 0.073 * roll(11);
-                birches.push((at, base, 0.064 + 0.051 * roll(12)));
+                let base = profile(&ROAD, at) + 0.008 + 0.024 * roll(11);
+                birches.push((at, base, 0.048 + 0.038 * roll(12)));
             }
-            u += wide + 0.021 + 0.051 * roll(8);
+            u += wide + 0.018 + 0.043 * roll(8);
             i += 1;
         }
         // Nearest first.
@@ -785,9 +786,9 @@ impl View {
             }
         }
         // The posts the house stands on, over the rocks at the water's edge.
-        let (from, to) = (NEAR[0].left + 0.01, NEAR[1].right - 0.006);
-        let apart = (0.02_f64).max(3.0 * pixel);
-        if (NEAR[1].base..NEAR[1].base + 0.03).contains(&b)
+        let (from, to) = (NEAR[0].left + 0.005, NEAR[1].right - 0.003);
+        let apart = (0.012_f64).max(3.0 * pixel);
+        if (NEAR[1].base..NEAR[1].base + 0.015).contains(&b)
             && (from..to).contains(&u)
             && (u - from) % apart < pixel
         {
@@ -811,7 +812,7 @@ impl View {
         }
         // The posts of the lamps, down to the snow.
         for &(lu, lb) in &self.lamps {
-            if ((u - lu) / pixel).abs() < 0.5 && b > lb && b < lb + 0.025 {
+            if ((u - lu) / pixel).abs() < 0.5 && b > lb && b < lb + 0.02 {
                 return Some(TWIG);
             }
         }
@@ -822,15 +823,15 @@ impl View {
     /// lit warm through it, and dark rock along the water's edge and here
     /// and there through the snow on the point.
     fn ground(&self, u: f64, b: f64, x: f64, y: f64, pixel: f64) -> Option<Color> {
-        let top = profile(&LAND, u) + 0.003 * (noise(u * 30.0, 21) - 0.5);
+        let top = profile(&LAND, u) + 0.002 * (noise(u * 30.0, 21) - 0.5);
         if b < top {
             return None;
         }
-        let edge = profile(&EDGE, b) + 0.02 * (noise(b * 60.0, 22) - 0.5);
+        let edge = profile(&EDGE, b) + 0.02 * (noise(b * 180.0, 22) - 0.5);
         if u < edge {
             return None;
         }
-        let rocky = smoothstep(0.08, 0.0, u) * smoothstep(0.74, 0.77, b);
+        let rocky = smoothstep(0.08, 0.0, u) * smoothstep(0.921, 0.931, b);
         if (u - edge) / pixel < 1.5
             || (b - top) / pixel < 0.8
             || noise2(x / 6.0, y / 3.0, 27) < 0.02 + 0.25 * rocky
@@ -842,10 +843,10 @@ impl View {
             });
         }
         let drift = noise2(x / 7.0, y / 2.5, 23);
-        let near = smoothstep(0.73, 1.0, b);
+        let near = smoothstep(0.918, 1.0, b);
         let snow = mix(SNOW.0, SNOW.1, (0.45 + 0.25 * drift + 0.25 * near) as f32);
         let road = profile(&ROAD, u);
-        let half = (0.005_f64).max(0.6 * pixel);
+        let half = (0.004_f64).max(0.6 * pixel);
         if u > ROAD[0].0 && (b - road).abs() < half {
             return Some(mix(snow, LAMP, 0.45));
         }
@@ -861,12 +862,9 @@ impl View {
     /// The range along the far shore: on each peak, snow lit on its face
     /// to the right and in shade on its steeper face to the left, ribs of
     /// rock running down from its top, more of them in the shade, the
-    /// aurora's green on it up high, a dark line of rock at the water, and
-    /// its far ends in haze.
+    /// aurora's green on it up high, and its far ends in haze; all of it dim
+    /// under the night, and darker at its foot.
     fn mountain(&self, u: f64, b: f64, (x, y): (f64, f64), pixel: f64) -> Color {
-        if b > SHORE - pixel {
-            return mix(ROCK, SNOW.0, 0.55);
-        }
         let above = SHORE - b;
         let peak = PEAKS
             .iter()
@@ -897,10 +895,15 @@ impl View {
             }
             None => mix(SNOW.0, SNOW.1, 0.6),
         };
-        let height = (above / 0.2).clamp(0.0, 1.0);
+        let height = (above / 0.16).clamp(0.0, 1.0);
         let color = add(color, AURORA[1], 0.08 * height);
         let haze = 0.35 * smoothstep(0.3, 1.1, (u - 0.1).abs());
-        mix(color, HAZE, haze as f32)
+        let color = mix(color, HAZE, haze as f32);
+        // Dim under the night, the aurora far brighter, and darker still
+        // at its foot, where it goes down into the water.
+        let foot = smoothstep(SHORE - 6.0 * pixel, SHORE, b);
+        let color = mix(color, mix(ZENITH, LOW, 0.6), 0.6);
+        mix(color, WATER.0, (0.6 * foot) as f32)
     }
 
     /// The sky: deep blue overhead and a little green low down, a faint
@@ -908,7 +911,7 @@ impl View {
     /// of them high up.
     fn sky(&self, u: f64, b: f64, x: f64, y: f64) -> Color {
         let mut color = mix(ZENITH, LOW, (b / SHORE).clamp(0.0, 1.0).powf(1.4) as f32);
-        let violet = 1.0 - smoothstep(0.0, 0.16, (u + 0.17).hypot((b - 0.15) * 0.6));
+        let violet = 1.0 - smoothstep(0.0, 0.2, (u + 0.17).hypot((b - 0.185) * 0.6));
         color = add(color, AURORA[3], 0.4 * violet * violet);
         let (column, row) = (x.floor() as i64, y.floor() as i64);
         if hash(column, row, 61) < 0.018 * smoothstep(SHORE, SHORE - 0.25, b) {
@@ -924,7 +927,7 @@ impl View {
             .iter()
             .map(|&(lu, lb)| {
                 let d = (u - lu).hypot(b - lb);
-                0.5 * (-d / 0.008).exp() + 0.14 * (-d / 0.038).exp()
+                0.5 * (-d / 0.006).exp() + 0.14 * (-d / 0.027).exp()
             })
             .sum();
         light.min(0.9)
@@ -937,7 +940,7 @@ impl View {
             .lamps
             .iter()
             .filter(|&&(_, lb)| b > lb)
-            .map(|&(lu, lb)| 0.7 * (-(u - lu).abs() / 0.005).exp() * (-(b - lb) / 0.05).exp())
+            .map(|&(lu, lb)| 0.7 * (-(u - lu).abs() / 0.004).exp() * (-(b - lb) / 0.03).exp())
             .sum();
         light.min(0.9)
     }
@@ -985,7 +988,7 @@ impl View {
                 (shore - depth).floor().clamp(0.0, (rows - 1) as f64) as usize,
             );
             // The reflection is darker than what it mirrors.
-            let mirrored = mix(colors[my * width + mx], WATER.0, 0.5);
+            let mirrored = mix(colors[my * width + mx], WATER.0, 0.4);
             let fade = 1.0 - smoothstep(0.5 * shore, 1.1 * shore, depth);
             let mut color = mix(base, mirrored, (0.6 * fade) as f32);
             if streak > 0.01 {
