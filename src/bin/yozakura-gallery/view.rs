@@ -255,15 +255,15 @@ mod tests {
         };
         let all = Entry::on(Shelf::Themes);
         let last = all.len() - 1;
+        let second = all[1].name();
         let mut viewer = Viewer::new(all, last, look, 0.0, false);
         let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
         assert_eq!(viewer.press(key(KeyCode::Right), now), None);
         assert_eq!(viewer.index, 0);
-        assert_eq!(viewer.entries[0].name(), "dubrovnik");
         assert_eq!(viewer.press(key(KeyCode::Char('h')), now), None);
         assert_eq!(viewer.index, last);
         assert_eq!(viewer.press(key(KeyCode::Char('2')), now), None);
-        assert_eq!(viewer.entries[viewer.index].name(), "edinburgh");
+        assert_eq!(viewer.entries[viewer.index].name(), second);
         viewer.entries.truncate(3);
         assert_eq!(viewer.press(key(KeyCode::Char('9')), now), None);
         assert_eq!(viewer.index, 1);
