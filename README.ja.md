@@ -7,6 +7,7 @@
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](https://www.rust-lang.org)
 
 ターミナルで動くテーマのギャラリーです。
+ここにあるテーマは、すべて [ギャラリーのページ](https://tunapeanuts.github.io/yozakura-gallery/) で見られます。テーマが増えると、ページにも増えます。
 
 ![ターミナルで動く yozakura-gallery アプリ。プロンプトで yozakura-gallery と打つと、真夜中の東京タワーと街の灯りを背にギャラリーが開く。一覧をエディンバラ、ドゥブロヴニクと上がり、night で検索すると 3 つに絞られる。moonlit-bay を全画面にすると月夜の入り江が映り、→ キーで東京の夜桜に移る。q でギャラリーに戻り、b で夜桜を背景にして、もう一度 q でプロンプトに戻る](docs/images/gallery.gif)
 
@@ -56,10 +57,15 @@ yozakura-gallery --list            # すべての一覧とタグ
 | `q` `Esc` | ギャラリーに戻る |
 
 `--sketch` を付けると淡い線画で、`--still` を付けると止まった状態で全画面表示が始まります。
+`--png FILE` を付けると、全画面にする代わりに、その絵を PNG にして FILE に書き出します。
 すべてのオプションは `yozakura-gallery --help` で確認できます。
 24 ビットカラーを表示できるターミナルが必要で、淡い線画には点字の文字を含むフォントも必要です。
 
 ## テーマ
+
+[ギャラリーのページ](https://tunapeanuts.github.io/yozakura-gallery/) には、ここにあるすべてのテーマが、描いたものとタグと一緒に並んでいます。
+テーマが加わるたびに、ページも作り直されます。
+下の 8 つは notrium に入っているテーマです。
 
 <table>
   <tr>

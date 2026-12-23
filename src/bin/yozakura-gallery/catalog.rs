@@ -133,6 +133,15 @@ struct Takes {
     comes_with: &'static [&'static str],
 }
 
+/// How a program uses one file.
+pub(crate) struct Way {
+    pub(crate) taker: &'static str,
+    /// Whether it comes with the file, rather than taking it from here.
+    pub(crate) comes_with: bool,
+    /// The command that uses it.
+    pub(crate) command: String,
+}
+
 /// The programs that take files from the gallery.
 const TAKERS: [Taker; 1] = [Taker {
     name: "notrium",
@@ -324,6 +333,21 @@ impl Entry {
     /// How each program that takes the files on its shelf uses it: the
     /// program's name, and what to do.
     pub(crate) fn uses(self) -> Vec<(&'static str, String)> {
+        self.ways()
+            .into_iter()
+            .map(|way| {
+                let how = if way.comes_with {
+                    "comes with it"
+                } else {
+                    "add it"
+                };
+                (way.taker, format!("{how}: {}", way.command))
+            })
+            .collect()
+    }
+
+    /// How each program that takes the files on its shelf uses it.
+    pub(crate) fn ways(self) -> Vec<Way> {
         let name = self.name();
         TAKERS
             .iter()
@@ -333,12 +357,17 @@ impl Entry {
                     .iter()
                     .filter(|takes| takes.shelf == self.shelf())
                     .map(move |takes| {
-                        let how = if takes.comes_with.contains(&name) {
-                            format!("comes with it: {} {} {name}", taker.name, takes.option)
+                        let comes_with = takes.comes_with.contains(&name);
+                        let command = if comes_with {
+                            format!("{} {} {name}", taker.name, takes.option)
                         } else {
-                            format!("add it: {} {name}", takes.adds)
+                            format!("{} {name}", takes.adds)
                         };
-                        (taker.name, how)
+                        Way {
+                            taker: taker.name,
+                            comes_with,
+                            command,
+                        }
                     })
             })
             .collect()
