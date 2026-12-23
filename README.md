@@ -60,8 +60,6 @@ The app needs a terminal that shows 24-bit colour, and the faint lines a font wi
 
 ## Themes
 
-<p align="center"><img src="docs/images/mount-fuji.png" alt="Mount Fuji under snow beyond cherry trees in bloom, with a five-storied pagoda on the right"><br><code>mount-fuji</code>: Mount Fuji beyond cherry blossom on a spring morning</p>
-
 <table>
   <tr>
     <td width="50%" align="center"><img src="docs/images/mont-saint-michel.png" alt="Mont-Saint-Michel across its still bay at dusk"><br><code>mont-saint-michel</code>: the Mount across its bay at dusk</td>
@@ -73,11 +71,11 @@ The app needs a terminal that shows 24-bit colour, and the faint lines a font wi
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="Tokyo Tower lit orange among the lights of the city at midnight, seen from high above"><br><code>midnight-tokyo</code>: Tokyo Tower and the city at midnight</td>
-    <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="Cherry trees in bloom at night over a moat, with Tokyo Tower far off"><br><code>yozakura</code>: cherry blossom at night along a moat in Tokyo</td>
+    <td width="50%" align="center"><img src="docs/images/mount-fuji.png" alt="Mount Fuji under snow beyond cherry trees in bloom, with a five-storied pagoda on the right"><br><code>mount-fuji</code>: Mount Fuji beyond cherry blossom on a spring morning</td>
   </tr>
   <tr>
+    <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="Cherry trees in bloom at night over a moat, with Tokyo Tower far off"><br><code>yozakura</code>: cherry blossom at night along a moat in Tokyo</td>
     <td width="50%" align="center"><img src="docs/images/kiyomizu.png" alt="The great hall of Kiyomizu and its wooden stage, lit up at night over red and orange maples, with a gold maple on the left and the lights of the city far off"><br><code>kiyomizu</code>: the wooden stage of Kiyomizu over autumn maples at night</td>
-    <td width="50%"></td>
   </tr>
 </table>
 
