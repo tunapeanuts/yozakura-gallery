@@ -136,10 +136,21 @@ struct Takes {
 /// How a program uses one file.
 pub(crate) struct Way {
     pub(crate) taker: &'static str,
-    /// Whether it comes with the file, rather than taking it from here.
-    pub(crate) comes_with: bool,
-    /// The command that uses it.
-    pub(crate) command: String,
+    /// The command that takes the file from here, unless the program comes
+    /// with it.
+    pub(crate) adds: Option<String>,
+    /// The command that starts the program with it.
+    pub(crate) starts: String,
+}
+
+impl Way {
+    /// The commands to run, in their order, to start the program with it.
+    pub(crate) fn commands(&self) -> impl Iterator<Item = &str> {
+        self.adds
+            .as_deref()
+            .into_iter()
+            .chain([self.starts.as_str()])
+    }
 }
 
 /// The programs that take files from the gallery.
@@ -336,12 +347,11 @@ impl Entry {
         self.ways()
             .into_iter()
             .map(|way| {
-                let how = if way.comes_with {
-                    "comes with it"
-                } else {
-                    "add it"
+                let what = match way.adds {
+                    Some(adds) => format!("add it: {adds}"),
+                    None => format!("comes with it: {}", way.starts),
                 };
-                (way.taker, format!("{how}: {}", way.command))
+                (way.taker, what)
             })
             .collect()
     }
@@ -356,18 +366,11 @@ impl Entry {
                     .takes
                     .iter()
                     .filter(|takes| takes.shelf == self.shelf())
-                    .map(move |takes| {
-                        let comes_with = takes.comes_with.contains(&name);
-                        let command = if comes_with {
-                            format!("{} {} {name}", taker.name, takes.option)
-                        } else {
-                            format!("{} {name}", takes.adds)
-                        };
-                        Way {
-                            taker: taker.name,
-                            comes_with,
-                            command,
-                        }
+                    .map(move |takes| Way {
+                        taker: taker.name,
+                        adds: (!takes.comes_with.contains(&name))
+                            .then(|| format!("{} {name}", takes.adds)),
+                        starts: format!("{} {} {name}", taker.name, takes.option),
                     })
             })
             .collect()
