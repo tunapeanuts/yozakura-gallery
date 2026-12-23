@@ -81,8 +81,8 @@ The app needs a terminal that shows 24-bit colour, and the faint lines a font wi
 
 notrium comes with these eight, built in from the files here when notrium itself is built, so they need no file in its themes folder: `notrium --theme mount-fuji` starts with one of them.
 [`moonlit-bay`](themes/moonlit-bay.rs), a bay under the moon, is the example in [Draw with the library](#draw-with-the-library) below.
-To use moonlit-bay or another theme notrium does not come with, put its file in `~/.config/notrium/themes/` and start notrium.
-notrium builds it the first time, which can take a minute, and `t` or `Ctrl+T` then comes to it after notrium's own themes.
+To use moonlit-bay or another theme notrium does not come with, run `notrium --add-theme moonlit-bay`: notrium puts its file in `~/.config/notrium/themes/` and builds it, which can take a minute the first time, and `t` or `Ctrl+T` then comes to it after notrium's own themes.
+`notrium --add-theme` alone lists the themes here.
 
 A theme of your own is one Rust file with a function that gives the colour of each pixel.
 [Making a theme](docs/making-themes.md) gives the basic form, the tips for drawing it well, and how to watch it in the app.
@@ -94,6 +94,7 @@ To add it to the gallery, open a pull request that adds it to `themes/`.
 The files in [`ui/`](ui/) draw notrium's Graph, the screen where it shows a vault as a town: [`european.rs`](ui/european.rs), Gothic, Baroque and Romanesque fronts of stone, and [`japanese.rs`](ui/japanese.rs), castles, halls and houses under wide roofs.
 notrium comes with both, and draws the Graph with the one the theme names in its `ARCHITECTURE`; `u` on the Graph, or `notrium --ui japanese`, chooses another.
 To use a ui of your own, put its file in `~/.config/notrium/ui/`: notrium builds it as it does a theme, and `u` then comes to it after its own two.
+A ui here that notrium does not come with is taken with `notrium --add-ui NAME`.
 [Making a ui](docs/making-ui.md) says what a ui file holds and how to check it.
 
 In the app, `Tab` turns from the themes to the uis, and `yozakura-gallery --in ui` opens among them.
