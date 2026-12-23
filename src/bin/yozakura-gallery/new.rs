@@ -81,7 +81,9 @@ mod tests {
 
     #[test]
     fn the_lake_is_the_one_the_guide_begins_with_and_keeps_to_the_rules() {
-        let guide = include_str!("../../../docs/making-themes.md");
+        // Checked out on Windows, the guide's lines may end in CR LF, where
+        // the lake's, written here, end in LF alone.
+        let guide = include_str!("../../../docs/making-themes.md").replace("\r\n", "\n");
         assert!(guide.contains(&format!("```rust\n{LAKE}```")));
         let faults: Vec<_> = crate::rules::check(LAKE)
             .into_iter()
