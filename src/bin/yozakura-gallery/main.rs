@@ -278,7 +278,7 @@ mod tests {
         ));
         assert!(matches!(
             read("--search japan night"),
-            Ok(Command::Print(list)) if list.lines().count() == 2
+            Ok(Command::Print(list)) if list.lines().count() == 3
         ));
         assert!(read("atlantis").unwrap_err().contains("nothing is named"));
         assert!(read("--in").unwrap_err().contains("themes or ui"));
