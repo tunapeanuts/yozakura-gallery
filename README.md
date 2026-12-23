@@ -7,6 +7,7 @@
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange)](https://www.rust-lang.org)
 
 A gallery of themes that move in the terminal.
+Every theme here is on [the gallery's page](https://tunapeanuts.github.io/yozakura-gallery/), which grows as themes are added.
 
 ![The yozakura-gallery app in a terminal: yozakura-gallery is typed at the prompt, and the gallery opens over Tokyo Tower and the lights of the city at midnight. The choice moves up the list through Edinburgh to Dubrovnik, a search for night leaves three, and moonlit-bay is shown full screen, a bay under the moon; the right arrow brings cherry blossom at night in Tokyo. q goes back to the gallery, b puts the blossom behind it, and q brings the prompt back](docs/images/gallery.gif)
 
@@ -55,10 +56,13 @@ Full screen:
 | `i` | show or hide the caption |
 | `q` `Esc` | back to the gallery |
 
-`--sketch` and `--still` start full screen in faint lines or held still, and `yozakura-gallery --help` lists everything.
+`--sketch` and `--still` start full screen in faint lines or held still, `--png FILE` writes a picture of it instead, and `yozakura-gallery --help` lists everything.
 The app needs a terminal that shows 24-bit colour, and the faint lines a font with the Braille patterns.
 
 ## Themes
+
+[The gallery's page](https://tunapeanuts.github.io/yozakura-gallery/) shows every theme here, with what it shows and its tags, and is written again whenever a theme is added.
+These are the eight notrium comes with:
 
 <table>
   <tr>

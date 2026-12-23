@@ -44,6 +44,7 @@ fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
 
 Saved as `themes/lake-at-dawn.rs`, it is the theme `lake-at-dawn`: the file's name without `.rs`, in lower-case letters, digits and hyphens, and not the name of another theme there.
 The file needs no `Cargo.toml` and no `main`, as the gallery and notrium both bring Ratatui and this crate, and its items need not be `pub`.
+`cargo run -- --new lake-at-dawn` writes this lake to `themes/lake-at-dawn.rs`, to start from.
 
 | Item | What it gives | Left out |
 | --- | --- | --- |
@@ -110,10 +111,13 @@ notrium builds a theme with Ratatui and this crate alone, and draws it in a term
 ## Watching it
 
 ```sh
-cargo run -- lake-at-dawn            # full screen
-cargo run -- lake-at-dawn --sketch   # the lines behind notrium's page
-cargo run                            # in the gallery: search for it, and b puts it behind
+cargo run -- lake-at-dawn                  # full screen
+cargo run -- lake-at-dawn --sketch         # the lines behind notrium's page
+cargo run -- lake-at-dawn --png lake.png   # a picture of it, as a PNG
+cargo run                                  # in the gallery: search for it, and b puts it behind
 ```
+
+A picture shows how the theme lays out at a size without a terminal that size: `--size 80x24` draws it as a small terminal shows it, and `--scale 4` makes each pixel four across.
 
 The compiler reports mistakes in a copy of the file under `target/`, with the line numbers of the file itself.
 `cargo test` checks every theme: that it says what it shows, has tags, gives notrium what it reads, and fills its area at any size without panicking.
@@ -130,3 +134,4 @@ notrium's [Writing a theme](https://github.com/tunapeanuts/notrium/blob/main/doc
 Open a pull request that adds the file to `themes/`.
 The gallery lists it among the others and shows it at random behind its list, and CI checks it as above.
 Once it is in the gallery, `notrium --add-theme lake-at-dawn` takes it into notrium.
+[The gallery's page](https://tunapeanuts.github.io/yozakura-gallery/) is written again from `themes/` whenever main changes, so the theme is on it from then, with a picture drawn from the file; nothing else needs adding.

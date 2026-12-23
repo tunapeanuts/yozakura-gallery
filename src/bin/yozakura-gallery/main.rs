@@ -2,12 +2,23 @@
 
 mod browse;
 mod catalog;
+mod new;
+mod picture;
 mod preview;
+mod site;
 mod view;
 
+/// The check that each theme and ui file draws with the gallery's tools
+/// alone, as `build.rs` runs it, for the tests of what `--new` writes.
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../../../build/rules.rs"]
+mod rules;
+
 use std::{
-    env,
+    env, fs,
     io::{self, Write as _},
+    path::{Path, PathBuf},
     process::ExitCode,
     time::Duration,
 };
@@ -26,6 +37,58 @@ enum Command {
     /// One of them full screen.
     Show(Entry, Look),
     Print(String),
+    /// A picture of one, written to a file.
+    Picture(Entry, Shot),
+    /// The gallery's web page, written to a folder.
+    Site(PathBuf),
+    /// A theme to start from, with this name.
+    New(String),
+}
+
+/// How a picture is taken.
+#[derive(Debug, PartialEq)]
+struct Shot {
+    file: PathBuf,
+    /// Its size in cells, across and down.
+    size: (u16, u16),
+    /// How many pixels across each of its pixels takes.
+    scale: usize,
+    /// In faint lines, as drawn behind text.
+    sketch: bool,
+}
+
+/// Writes what `command` asks for to a file or a folder, and says what.
+fn write(command: Command) -> Result<String, String> {
+    match command {
+        Command::Picture(entry, shot) => {
+            let picture = picture::Picture::of(entry, shot.size.0, shot.size.1, shot.sketch)
+                .scaled(shot.scale);
+            fs::write(&shot.file, picture.png())
+                .map_err(|error| format!("cannot write {}: {error}", shot.file.display()))?;
+            Ok(format!(
+                "{} is {entry:?}, {} by {} pixels",
+                shot.file.display(),
+                picture.width(),
+                picture.height()
+            ))
+        }
+        Command::Site(dir) => {
+            let pictures = site::write(&dir)
+                .map_err(|error| format!("cannot write in {}: {error}", dir.display()))?;
+            Ok(format!(
+                "{} is the gallery's page, with {pictures} pictures beside it",
+                dir.join("index.html").display()
+            ))
+        }
+        Command::New(name) => {
+            let path = new::write(&name, Path::new("themes"))?;
+            Ok(format!(
+                "{} is a lake at dawn to start from: cargo run -- {name} shows it, and docs/making-themes.md says how to draw your own",
+                path.display()
+            ))
+        }
+        Command::Browse(_) | Command::Show(..) | Command::Print(_) => Ok(String::new()),
+    }
 }
 
 fn main() -> ExitCode {
@@ -34,6 +97,18 @@ fn main() -> ExitCode {
             // A closed pipe is not worth an error.
             let _ = writeln!(io::stdout(), "{text}");
             ExitCode::SUCCESS
+        }
+        Ok(command @ (Command::Picture(..) | Command::Site(_) | Command::New(_))) => {
+            match write(command) {
+                Ok(said) => {
+                    let _ = writeln!(io::stdout(), "{said}");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("yozakura-gallery: {error}");
+                    ExitCode::FAILURE
+                }
+            }
         }
         Ok(command) => {
             let mut terminal = ratatui::init();
@@ -47,7 +122,9 @@ fn main() -> ExitCode {
                         .map(|_: Leave| ())
                 }
                 Command::Browse(shelf) => browse::Gallery::new(shelf, clock).run(&mut terminal),
-                Command::Print(_) => Ok(()),
+                Command::Print(_) | Command::Picture(..) | Command::Site(_) | Command::New(_) => {
+                    Ok(())
+                }
             };
             ratatui::restore();
             match result {
@@ -78,6 +155,10 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
     let plain = look;
     // What to list, if a list is asked for: everything, or what matches.
     let mut listing = None;
+    // Where to write a picture, and how.
+    let mut picture = None;
+    let mut size = (160, 45);
+    let mut scale = 1;
     let mut args = args.peekable();
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -105,6 +186,38 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
                     return Err("--search needs words to look for".to_owned());
                 }
                 listing = Some(words.join(" "));
+            }
+            "--png" => {
+                let file = args.next().ok_or("--png needs a file to write")?;
+                picture = Some(PathBuf::from(file));
+            }
+            "--size" => {
+                let value = args.next().ok_or("--size needs a size, like 160x45")?;
+                size = value
+                    .split_once('x')
+                    .and_then(|(across, down)| Some((across.parse().ok()?, down.parse().ok()?)))
+                    .filter(|&(across, down): &(u16, u16)| {
+                        (1..=1000).contains(&across) && (1..=1000).contains(&down)
+                    })
+                    .ok_or_else(|| {
+                        format!("--size needs cells across and down, like 160x45, not `{value}`")
+                    })?;
+            }
+            "--scale" => {
+                let value = args.next().ok_or("--scale needs a number")?;
+                scale = value
+                    .parse()
+                    .ok()
+                    .filter(|scale| (1..=20).contains(scale))
+                    .ok_or_else(|| format!("--scale needs 1 to 20, not `{value}`"))?;
+            }
+            "--site" => {
+                let dir = args.next().ok_or("--site needs a folder to write in")?;
+                return Ok(Command::Site(PathBuf::from(dir)));
+            }
+            "--new" => {
+                let name = args.next().ok_or("--new needs the new theme's name")?;
+                return Ok(Command::New(name));
             }
             "--sketch" => look.sketch = true,
             "--still" => look.still = true,
@@ -139,12 +252,21 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
                 None => format!("nothing is named `{name}`; see yozakura-gallery --list"),
             }
         })?,
-        None if look == plain => return Ok(Command::Browse(shelf)),
+        None if look == plain && picture.is_none() => return Ok(Command::Browse(shelf)),
         // The cover of the themes, or the first on another shelf.
         None => Entry::find(shelf, "yozakura")
             .or_else(|| Entry::on(shelf).first().copied())
             .ok_or_else(|| "name one; see yozakura-gallery --list".to_owned())?,
     };
+    if let Some(file) = picture {
+        let shot = Shot {
+            file,
+            size,
+            scale,
+            sketch: look.sketch,
+        };
+        return Ok(Command::Picture(entry, shot));
+    }
     Ok(Command::Show(entry, look))
 }
 
@@ -162,7 +284,8 @@ Usage: yozakura-gallery [NAME] [OPTIONS]
 
 With no name the gallery opens, to search the themes and watch any of them
 full screen. With a name, or with --sketch, --still or --cycle,
-that one is shown full screen, yozakura unless another is named.
+that one is shown full screen, yozakura unless another is named; with
+--png, a picture of it is written to a file instead.
 
 Themes:
 {themes}
@@ -174,6 +297,11 @@ Options:
   --cycle SECONDS    Move on to the next every SECONDS
   --list             List what is in the folder, with the tags
   --search WORDS     List those that match all the WORDS
+  --png FILE         Write a picture of it to FILE, as a PNG
+  --size WxH         The picture's size in cells (160x45)
+  --scale N          Each of the picture's pixels N across (1)
+  --site DIR         Write the gallery's web page and its pictures to DIR
+  --new NAME         Start a theme in themes/NAME.rs from a lake at dawn
   -h, --help         Show this help
   -V, --version      Show the version
 
@@ -276,13 +404,64 @@ mod tests {
             read("--list"),
             Ok(Command::Print(list)) if list.lines().count() == Entry::on(Shelf::Themes).len()
         ));
+        // A search lists those that answer all its words, however many
+        // the gallery holds.
+        let themes = Entry::on(Shelf::Themes);
+        let japan_night = themes
+            .iter()
+            .filter(|entry| entry.matches("japan night"))
+            .count();
+        assert!(japan_night > 0 && japan_night < themes.len());
         assert!(matches!(
             read("--search japan night"),
-            Ok(Command::Print(list)) if list.lines().count() == 3
+            Ok(Command::Print(list)) if list.lines().count() == japan_night
+                && list.lines().any(|line| line.starts_with("yozakura "))
+                && !list.contains("venice")
         ));
         assert!(read("atlantis").unwrap_err().contains("nothing is named"));
         assert!(read("--in").unwrap_err().contains("themes or ui"));
         assert!(read("--in scenes").is_err());
+    }
+
+    #[test]
+    fn a_picture_the_page_or_a_new_theme_is_asked_for() {
+        let Ok(Command::Picture(entry, shot)) =
+            read("venice --png venice.png --size 80x24 --scale 4")
+        else {
+            panic!("no picture");
+        };
+        assert_eq!(entry.name(), "venice");
+        let venice = Shot {
+            file: PathBuf::from("venice.png"),
+            size: (80, 24),
+            scale: 4,
+            sketch: false,
+        };
+        assert_eq!(shot, venice);
+        let Ok(Command::Picture(entry, shot)) = read("--png cover.png --sketch") else {
+            panic!("no picture");
+        };
+        assert_eq!(entry.name(), "yozakura");
+        assert!(shot.sketch && shot.size == (160, 45) && shot.scale == 1);
+        assert_eq!(
+            read("--site _site"),
+            Ok(Command::Site(PathBuf::from("_site")))
+        );
+        assert_eq!(
+            read("--new lake-at-dawn"),
+            Ok(Command::New("lake-at-dawn".to_owned()))
+        );
+        for wrong in [
+            "--png",
+            "--size 160",
+            "--size 0x45",
+            "--scale 0",
+            "--scale 50",
+            "--site",
+            "--new",
+        ] {
+            assert!(read(wrong).is_err(), "{wrong}");
+        }
     }
 
     #[test]
@@ -304,9 +483,15 @@ mod tests {
         };
         assert_eq!(entry.ui().map(|ui| ui.name), Some("japanese"));
         // Japan is among the themes' tags as well as a ui's name.
+        let japanese = Entry::on(Shelf::Ui)
+            .into_iter()
+            .filter(|entry| entry.matches("japan"))
+            .count();
         assert!(matches!(
             read("--in ui --search japan"),
-            Ok(Command::Print(list)) if list.lines().count() == 1
+            Ok(Command::Print(list)) if list.lines().count() == japanese
+                && list.starts_with("japanese")
+                && !list.contains("yozakura")
         ));
         assert!(matches!(
             read("--search #stone --in ui"),

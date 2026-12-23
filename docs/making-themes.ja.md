@@ -49,6 +49,7 @@ fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
 `themes/lake-at-dawn.rs` として保存すると、テーマ `lake-at-dawn` になる。
 テーマの名前はファイル名から `.rs` を除いたもので、英小文字、数字、ハイフンで書き、そこにあるほかのテーマの名前とは重ならないようにする。
 ギャラリーも notrium も Ratatui とこのクレートを用意するので、`Cargo.toml` も `main` もいらない。
+`cargo run -- --new lake-at-dawn` を実行すると、この湖のテーマを `themes/lake-at-dawn.rs` に書き出すので、そこから書き始められる。
 項目を `pub` にする必要もない。
 
 | 項目 | 役割 | 省いたとき |
@@ -132,10 +133,14 @@ notrium はテーマを Ratatui とこのクレートだけでビルドし、端
 ## 見てみる
 
 ```sh
-cargo run -- lake-at-dawn            # 全画面
-cargo run -- lake-at-dawn --sketch   # notrium のページの奥の線
-cargo run                            # ギャラリー。探して b を押すと背景になる
+cargo run -- lake-at-dawn                  # 全画面
+cargo run -- lake-at-dawn --sketch         # notrium のページの奥の線
+cargo run -- lake-at-dawn --png lake.png   # 絵を PNG に書き出す
+cargo run                                  # ギャラリー。探して b を押すと背景になる
 ```
+
+絵に書き出すと、その大きさのターミナルがなくても、その大きさでの配置を確かめられる。
+`--size 80x24` は小さなターミナルでの見え方で描き、`--scale 4` は 1 つの画素を 4 倍の大きさにする。
 
 コンパイラは誤りを `target/` の下にあるファイルの写しで報告するが、行番号は元のファイルと同じである。
 `cargo test` は、すべてのテーマについて、何を描いたかが書いてあること、タグがあること、notrium が読む項目が正しいこと、どの大きさでも領域を埋めてパニックしないことを確かめる。
@@ -155,3 +160,6 @@ cargo run                            # ギャラリー。探して b を押す�
 ギャラリーは、ほかのテーマと並べて一覧に載せ、一覧の背景にもランダムに出す。
 CI は、上に挙げた確認をこのファイルにも行う。
 ギャラリーに入ったテーマは、`notrium --add-theme lake-at-dawn` で notrium に取り込める。
+[ギャラリーのページ](https://tunapeanuts.github.io/yozakura-gallery/) は、main が変わるたびに `themes/` から作り直される。
+そのため、main に入ったテーマは、ファイルから描いた絵と一緒にページに載る。
+ほかに足すものはない。

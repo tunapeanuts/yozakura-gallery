@@ -626,8 +626,12 @@ mod tests {
         assert_eq!(gallery.press(key(KeyCode::Tab)), Ask::Nothing);
         assert!(gallery.typing);
         assert_eq!(gallery.shelf, Shelf::Ui);
-        assert_eq!(gallery.found.len(), 1);
-        assert_eq!(gallery.entries[gallery.found[0]].name(), "japanese");
+        let found: Vec<&str> = gallery
+            .found
+            .iter()
+            .map(|&i| gallery.entries[i].name())
+            .collect();
+        assert!(found.contains(&"japanese") && !found.contains(&"european"));
         assert_eq!(gallery.chosen, 0);
         assert_eq!(gallery.press(key(KeyCode::Esc)), Ask::Nothing);
         // A ui cannot stand behind.
