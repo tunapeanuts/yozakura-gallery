@@ -75,9 +75,13 @@ The app needs a terminal that shows 24-bit colour, and the faint lines a font wi
     <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="Tokyo Tower lit orange among the lights of the city at midnight, seen from high above"><br><code>midnight-tokyo</code>: Tokyo Tower and the city at midnight</td>
     <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="Cherry trees in bloom at night over a moat, with Tokyo Tower far off"><br><code>yozakura</code>: cherry blossom at night along a moat in Tokyo</td>
   </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/kiyomizu.png" alt="The great hall of Kiyomizu and its wooden stage, lit up at night over red and orange maples, with a gold maple on the left and the lights of the city far off"><br><code>kiyomizu</code>: the wooden stage of Kiyomizu over autumn maples at night</td>
+    <td width="50%"></td>
+  </tr>
 </table>
 
-notrium comes with these seven, built in from the files here when notrium itself is built, so they need no file in its themes folder: `notrium --theme mount-fuji` starts with one of them.
+notrium comes with these eight, built in from the files here when notrium itself is built, so they need no file in its themes folder: `notrium --theme mount-fuji` starts with one of them.
 [`moonlit-bay`](themes/moonlit-bay.rs), a bay under the moon, is the example in [Draw with the library](#draw-with-the-library) below.
 To use moonlit-bay or another theme notrium does not come with, put its file in `~/.config/notrium/themes/` and start notrium.
 notrium builds it the first time, which can take a minute, and `t` or `Ctrl+T` then comes to it after notrium's own themes.

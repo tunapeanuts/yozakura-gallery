@@ -2,8 +2,8 @@
 //! night. The great hall glows gold under its roof, and leaves drift down
 //! past the lights of the city far off.
 //!
-//! See it with `yozakura-gallery kiyomizu`. To use it in notrium, put this
-//! file in `~/.config/notrium/themes/`.
+//! See it with `yozakura-gallery kiyomizu`. notrium comes with it as one of
+//! its own themes.
 //!
 //! The panorama looks across at the hall at an angle on an autumn night,
 //! everything lit from below: the great roof of cypress bark, its ridge

@@ -143,6 +143,7 @@ const TAKERS: [Taker; 1] = [Taker {
             comes_with: &[
                 "dubrovnik",
                 "edinburgh",
+                "kiyomizu",
                 "midnight-tokyo",
                 "mont-saint-michel",
                 "mount-fuji",
