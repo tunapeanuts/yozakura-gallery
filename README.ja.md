@@ -61,8 +61,6 @@ yozakura-gallery --list            # すべての一覧とタグ
 
 ## テーマ
 
-<p align="center"><img src="docs/images/mount-fuji.png" alt="満開の桜の向こうの雪をかぶった富士山と、右手の五重塔"><br><code>mount-fuji</code>：春の朝、桜の向こうの富士山</p>
-
 <table>
   <tr>
     <td width="50%" align="center"><img src="docs/images/mont-saint-michel.png" alt="夕暮れの静かな湾の向こうのモン・サン＝ミシェル"><br><code>mont-saint-michel</code>：夕暮れの湾の向こうのモン・サン＝ミシェル</td>
@@ -74,11 +72,15 @@ yozakura-gallery --list            # すべての一覧とタグ
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/images/midnight-tokyo.png" alt="高い所から見た、真夜中の街の灯りの中でオレンジに光る東京タワー"><br><code>midnight-tokyo</code>：真夜中の東京タワーと街</td>
+    <td width="50%" align="center"><img src="docs/images/mount-fuji.png" alt="満開の桜の向こうの雪をかぶった富士山と、右手の五重塔"><br><code>mount-fuji</code>：春の朝、桜の向こうの富士山</td>
+  </tr>
+  <tr>
     <td width="50%" align="center"><img src="docs/images/yozakura.png" alt="夜のお堀に咲く桜と、遠くの東京タワー"><br><code>yozakura</code>：東京のお堀の夜桜</td>
+    <td width="50%" align="center"><img src="docs/images/kiyomizu.png" alt="ライトアップされた夜の清水の本堂と舞台。下に赤と橙の紅葉、左に金色のもみじ、遠くに街の灯り"><br><code>kiyomizu</code>：紅葉の夜の清水の舞台</td>
   </tr>
 </table>
 
-notrium にはこの 7 つが入っています。notrium をビルドするときに、ここにあるファイルを取り込んでいるので、テーマのフォルダーにファイルを置かなくても使えます。
+notrium にはこの 8 つが入っています。notrium をビルドするときに、ここにあるファイルを取り込んでいるので、テーマのフォルダーにファイルを置かなくても使えます。
 たとえば `notrium --theme mount-fuji` で、富士山のテーマで起動します。
 [`moonlit-bay`](themes/moonlit-bay.rs)（月の下の入り江）は、下の [ライブラリで描く](#ライブラリで描く) で例として使っているテーマです。
 moonlit-bay など、notrium に入っていないテーマを使うときは、そのファイルを `~/.config/notrium/themes/` に置いて notrium を起動します。
