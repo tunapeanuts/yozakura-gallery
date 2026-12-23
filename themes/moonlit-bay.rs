@@ -2,8 +2,8 @@
 //! and the moon's path runs on the water; the clouds drift and the water
 //! shimmers, and nothing blinks.
 //!
-//! See it with `yozakura-gallery moonlit-bay`. To use it in notrium, put
-//! this file in `~/.config/notrium/themes/`.
+//! See it with `yozakura-gallery moonlit-bay`, and take it into notrium
+//! with `notrium --add-theme moonlit-bay`.
 
 use ratatui::style::Color;
 use yozakura_gallery::{

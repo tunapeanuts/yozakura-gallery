@@ -92,3 +92,4 @@ notrium comes with the two uis here, and draws its Graph with the one the theme 
 To use a ui of your own, put its file in `~/.config/notrium/ui/`.
 notrium builds it the first time, which can take a minute, and `u` then comes to it after European and Japanese; a theme of your own can name it in its `ARCHITECTURE` as well.
 If the file does not build, the status line says so, and if the ui panics while it draws, the status line says where and the town is drawn European.
+Once a ui is in the gallery's `ui/`, `notrium --add-ui NAME` takes it into notrium.

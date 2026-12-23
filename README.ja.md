@@ -83,9 +83,11 @@ yozakura-gallery --list            # すべての一覧とタグ
 notrium にはこの 8 つが入っています。notrium をビルドするときに、ここにあるファイルを取り込んでいるので、テーマのフォルダーにファイルを置かなくても使えます。
 たとえば `notrium --theme mount-fuji` で、富士山のテーマで起動します。
 [`moonlit-bay`](themes/moonlit-bay.rs)（月の下の入り江）は、下の [ライブラリで描く](#ライブラリで描く) で例として使っているテーマです。
-moonlit-bay など、notrium に入っていないテーマを使うときは、そのファイルを `~/.config/notrium/themes/` に置いて notrium を起動します。
+moonlit-bay など、notrium に入っていないテーマを使うときは、`notrium --add-theme moonlit-bay` を実行します。
+notrium がそのファイルを `~/.config/notrium/themes/` に置いてビルドします。
 初回はビルドに 1 分ほどかかることがあります。
 その後は、`t` か `Ctrl+T` で notrium に入っているテーマを順に切り替えた先に、このテーマが来ます。
+`notrium --add-theme` だけを実行すると、ここにあるテーマを一覧します。
 
 自分のテーマは、画素ごとの色を返す関数を書いた Rust ファイル 1 つで作れます。
 基本の型、うまく描くコツ、アプリでの確かめ方は [テーマの作り方](docs/making-themes.ja.md) にまとめました。
@@ -100,6 +102,7 @@ moonlit-bay など、notrium に入っていないテーマを使うときは、
 別の ui にするには、Graph で `u` を押すか、`notrium --ui japanese` のように起動します。
 自分の ui を使うときは、そのファイルを `~/.config/notrium/ui/` に置きます。
 notrium はテーマと同じようにそれをビルドし、その後は `u` で notrium に入っている 2 つの後にその ui が来ます。
+ここにある ui のうち notrium に入っていないものは、`notrium --add-ui NAME` で取り込めます。
 ui ファイルに何を書き、どう確かめるかは [ui の作り方](docs/making-ui.ja.md) にあります。
 
 アプリでは、`Tab` でテーマの一覧から ui の一覧に移れます。
