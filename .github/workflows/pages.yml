@@ -29,6 +29,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo run --locked --release -- --site _site
+      # The font the page is set in, with its licence, served beside it.
+      - run: cp -R site/fonts _site/fonts
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

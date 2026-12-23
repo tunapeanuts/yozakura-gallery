@@ -254,3 +254,5 @@ fn draw(frame: &mut Frame, seconds: f64) {
 [Apache License, Version 2.0](LICENSE-APACHE) または [MIT license](LICENSE-MIT) のいずれかを選んで利用できます。
 
 特に明示しない限り、このクレートに含めるために意図的に提出された貢献は、Apache-2.0 ライセンスの定義に従い、追加の条件なしに上記のデュアルライセンスで提供されるものとします。
+
+ギャラリーのページで使うフォント（`site/fonts/` の [Fira Code](https://github.com/tonsky/FiraCode)）はクレートに含まれず、[SIL Open Font License 1.1](site/fonts/OFL.txt) で配布されています。
