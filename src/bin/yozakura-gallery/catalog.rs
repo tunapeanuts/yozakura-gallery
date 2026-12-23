@@ -123,8 +123,9 @@ struct Taker {
 /// How a program takes the files on one shelf.
 struct Takes {
     shelf: Shelf,
-    /// Where it looks for one it does not come with.
-    folder: &'static str,
+    /// The command that takes one it does not come with from the gallery,
+    /// given the file's name.
+    adds: &'static str,
     /// The option that tells it to use one.
     option: &'static str,
     /// Those it comes with: it builds these files in when it is built, and
@@ -138,7 +139,7 @@ const TAKERS: [Taker; 1] = [Taker {
     takes: &[
         Takes {
             shelf: Shelf::Themes,
-            folder: "~/.config/notrium/themes/",
+            adds: "notrium --add-theme",
             option: "--theme",
             comes_with: &[
                 "dubrovnik",
@@ -153,7 +154,7 @@ const TAKERS: [Taker; 1] = [Taker {
         },
         Takes {
             shelf: Shelf::Ui,
-            folder: "~/.config/notrium/ui/",
+            adds: "notrium --add-ui",
             option: "--ui",
             comes_with: &["european", "japanese"],
         },
@@ -335,7 +336,7 @@ impl Entry {
                         let how = if takes.comes_with.contains(&name) {
                             format!("comes with it: {} {} {name}", taker.name, takes.option)
                         } else {
-                            format!("put the file in {}", takes.folder)
+                            format!("add it: {} {name}", takes.adds)
                         };
                         (taker.name, how)
                     })
@@ -537,7 +538,7 @@ mod tests {
             uses(named("moonlit-bay")),
             [(
                 "notrium",
-                "put the file in ~/.config/notrium/themes/".to_owned()
+                "add it: notrium --add-theme moonlit-bay".to_owned()
             )]
         );
         let european = Entry::find(Shelf::Ui, "european").expect("it is here");

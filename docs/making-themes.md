@@ -129,3 +129,4 @@ notrium's [Writing a theme](https://github.com/tunapeanuts/notrium/blob/main/doc
 
 Open a pull request that adds the file to `themes/`.
 The gallery lists it among the others and shows it at random behind its list, and CI checks it as above.
+Once it is in the gallery, `notrium --add-theme lake-at-dawn` takes it into notrium.
