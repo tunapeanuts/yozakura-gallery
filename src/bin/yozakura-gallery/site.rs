@@ -1,6 +1,6 @@
 //! The gallery as a web page: `yozakura-gallery --site DIR` writes
-//! `DIR/index.html`, with its icon and a picture of each theme and ui beside
-//! it, so that the page shows whatever is in `themes/` and `ui/`. The Pages workflow
+//! `DIR/index.html`, with its icon, its sitemap and a picture of each theme and
+//! ui beside it, so that the page shows whatever is in `themes/` and `ui/`. The Pages workflow
 //! writes it again and publishes it whenever main changes.
 //!
 //! The font the page is set in, Fira Code, is not written here: it is in
@@ -27,6 +27,19 @@ const SCALE: usize = 2;
 /// Where the files are read, from the repository.
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 
+/// Where the page is published, for what has to name it in full.
+const ADDRESS: &str = "https://tunapeanuts.github.io/yozakura-gallery/";
+
+/// What a search shows of the page, and a link to it where it is shared.
+const TITLE: &str = "yozakura-gallery: animated terminal themes in Rust";
+const DESCRIPTION: &str = "Animated themes for the terminal, from cherry blossom at night in Tokyo to the northern lights: each a scene in one Rust file, drawn with ratatui, for notrium or an app of your own.";
+
+/// The theme whose picture stands for the page where it is shared.
+const COVER: &str = "yozakura";
+
+/// Shows Google Search Console that the page is its owner's.
+const GOOGLE: &str = "VPcwnIp5qKbYporuY4r-0-nuQhmQ-p5gTG18OIE9sXE";
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The names of the thirteen colours of a theme's palette, in their order.
@@ -35,7 +48,7 @@ const COLOURS: [&str; 13] = [
     "sand", "rust", "rubric",
 ];
 
-/// Writes the page, its icon and its pictures in `dir`, and gives how many
+/// Writes the page, its icon, its sitemap and its pictures in `dir`, and gives how many
 /// pictures of themes and uis.
 pub(crate) fn write(dir: &Path) -> io::Result<usize> {
     let mut pictures = 0;
@@ -50,8 +63,18 @@ pub(crate) fn write(dir: &Path) -> io::Result<usize> {
     }
     fs::write(dir.join("favicon.svg"), icon::svg())?;
     fs::write(dir.join("favicon.png"), icon::picture().png())?;
+    fs::write(dir.join("sitemap.xml"), sitemap())?;
     fs::write(dir.join("index.html"), page())?;
     Ok(pictures)
+}
+
+/// The list of pages a search engine reads: the one page there is.
+fn sitemap() -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{ADDRESS}</loc></url></urlset>
+"#
+    )
 }
 
 /// The page, listing every theme and ui.
@@ -73,8 +96,18 @@ fn page() -> String {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>yozakura-gallery</title>
-<meta name="description" content="Themes that move in the terminal, each a scene in one Rust file.">
+<title>{TITLE}</title>
+<meta name="description" content="{DESCRIPTION}">
+<meta name="google-site-verification" content="{GOOGLE}">
+<link rel="canonical" href="{ADDRESS}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="yozakura-gallery">
+<meta property="og:title" content="{TITLE}">
+<meta property="og:description" content="{DESCRIPTION}">
+<meta property="og:url" content="{ADDRESS}">
+<meta property="og:image" content="{ADDRESS}themes/{COVER}.png">
+<meta property="og:image:alt" content="Cherry trees in bloom at night over a moat, drawn in a terminal">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>{STYLE}</style>
@@ -432,6 +465,11 @@ mod tests {
         let every = Entry::on(Shelf::Themes).len() + Entry::on(Shelf::Ui).len();
         assert_eq!(pictures, every);
         let index = fs::read_to_string(dir.join("index.html")).unwrap();
+        assert!(index.contains(&format!(r#"<link rel="canonical" href="{ADDRESS}">"#)));
+        assert!(index.contains(&format!(r#"content="{GOOGLE}""#)));
+        assert!(dir.join(format!("themes/{COVER}.png")).is_file());
+        let sitemap = fs::read_to_string(dir.join("sitemap.xml")).unwrap();
+        assert!(sitemap.contains(&format!("<loc>{ADDRESS}</loc>")));
         for icon in ["favicon.png", "favicon.svg"] {
             assert!(dir.join(icon).is_file(), "{icon}");
             assert!(index.contains(&format!(r#"<link rel="icon" href="{icon}""#)));
