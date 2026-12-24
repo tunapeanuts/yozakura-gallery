@@ -1,6 +1,6 @@
 //! The gallery as a web page: `yozakura-gallery --site DIR` writes
-//! `DIR/index.html`, with a picture of each theme and ui beside it, so that
-//! the page shows whatever is in `themes/` and `ui/`. The Pages workflow
+//! `DIR/index.html`, with its icon and a picture of each theme and ui beside
+//! it, so that the page shows whatever is in `themes/` and `ui/`. The Pages workflow
 //! writes it again and publishes it whenever main changes.
 //!
 //! The font the page is set in, Fira Code, is not written here: it is in
@@ -13,6 +13,7 @@ use ratatui::style::Color;
 
 use crate::{
     catalog::{Entry, Shelf, braille},
+    icon,
     picture::Picture,
 };
 
@@ -34,7 +35,8 @@ const COLOURS: [&str; 13] = [
     "sand", "rust", "rubric",
 ];
 
-/// Writes the page and its pictures in `dir`, and gives how many pictures.
+/// Writes the page, its icon and its pictures in `dir`, and gives how many
+/// pictures of themes and uis.
 pub(crate) fn write(dir: &Path) -> io::Result<usize> {
     let mut pictures = 0;
     for shelf in Shelf::ALL {
@@ -46,6 +48,8 @@ pub(crate) fn write(dir: &Path) -> io::Result<usize> {
             pictures += 1;
         }
     }
+    fs::write(dir.join("favicon.svg"), icon::svg())?;
+    fs::write(dir.join("favicon.png"), icon::picture().png())?;
     fs::write(dir.join("index.html"), page())?;
     Ok(pictures)
 }
@@ -71,6 +75,8 @@ fn page() -> String {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>yozakura-gallery</title>
 <meta name="description" content="Themes that move in the terminal, each a scene in one Rust file.">
+<link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>{STYLE}</style>
 </head>
 <body>
@@ -425,7 +431,11 @@ mod tests {
         let pictures = write(&dir).unwrap();
         let every = Entry::on(Shelf::Themes).len() + Entry::on(Shelf::Ui).len();
         assert_eq!(pictures, every);
-        assert!(dir.join("index.html").is_file());
+        let index = fs::read_to_string(dir.join("index.html")).unwrap();
+        for icon in ["favicon.png", "favicon.svg"] {
+            assert!(dir.join(icon).is_file(), "{icon}");
+            assert!(index.contains(&format!(r#"<link rel="icon" href="{icon}""#)));
+        }
         let png = fs::read(dir.join("themes/kiyomizu.png")).unwrap();
         assert!(png.starts_with(b"\x89PNG"));
         assert!(dir.join("ui/japanese.png").is_file());
