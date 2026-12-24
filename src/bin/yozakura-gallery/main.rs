@@ -2,6 +2,7 @@
 
 mod browse;
 mod catalog;
+mod icon;
 mod new;
 mod picture;
 mod preview;
