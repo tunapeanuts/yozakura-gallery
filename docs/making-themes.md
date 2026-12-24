@@ -136,3 +136,4 @@ Open a pull request that adds the file to `themes/`.
 The gallery lists it among the others and shows it at random behind its list, and CI checks it as above.
 Once it is in the gallery, `notrium --add-theme lake-at-dawn` takes it into notrium.
 [The gallery's page](https://tunapeanuts.github.io/yozakura-gallery/) is written again from `themes/` whenever main changes, so the theme is on it from then, with a picture drawn from the file; nothing else needs adding.
+It also gets a discussion on GitHub, where a ❤️ on the post counts as a like on the page.

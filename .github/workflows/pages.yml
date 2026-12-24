@@ -1,10 +1,13 @@
 name: Pages
 
 # The gallery's web page: written again from the files in themes/ and ui/
-# whenever main changes, so that a theme added there is on it.
+# whenever main changes, so that a theme added there is on it, and every
+# six hours, for the likes.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +27,9 @@ jobs:
   build:
     name: write the page
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      discussions: write
     steps:
       # With the whole history, which says when each file was added.
       - uses: actions/checkout@v5
@@ -31,7 +37,17 @@ jobs:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo run --locked --release -- --site _site
+      # The hearts on each file's discussion, and a discussion for a file
+      # that is new. Should GitHub not answer, the page goes out without.
+      - name: count the likes
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/likes.sh --create likes.tsv
+      - name: write the page
+        run: |
+          touch likes.tsv
+          cargo run --locked --release -- --site _site --likes likes.tsv
       # The font the page is set in, with its licence, served beside it.
       - run: cp -R site/fonts _site/fonts
       - uses: actions/upload-pages-artifact@v5

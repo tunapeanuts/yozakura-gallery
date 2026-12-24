@@ -40,8 +40,9 @@ enum Command {
     Print(String),
     /// A picture of one, written to a file.
     Picture(Entry, Shot),
-    /// The gallery's web page, written to a folder.
-    Site(PathBuf),
+    /// The gallery's web page, written to a folder, with the likes a file
+    /// lists.
+    Site(PathBuf, Option<PathBuf>),
     /// A theme to start from, with this name.
     New(String),
 }
@@ -73,8 +74,16 @@ fn write(command: Command) -> Result<String, String> {
                 picture.height()
             ))
         }
-        Command::Site(dir) => {
-            let pictures = site::write(&dir)
+        Command::Site(dir, likes) => {
+            let likes = match likes {
+                Some(file) => {
+                    let text = fs::read_to_string(&file)
+                        .map_err(|error| format!("cannot read {}: {error}", file.display()))?;
+                    site::likes(&text).map_err(|error| format!("{}: {error}", file.display()))?
+                }
+                None => Vec::new(),
+            };
+            let pictures = site::write(&dir, &likes)
                 .map_err(|error| format!("cannot write in {}: {error}", dir.display()))?;
             Ok(format!(
                 "{} is the gallery's page, with {pictures} pictures beside it",
@@ -99,7 +108,7 @@ fn main() -> ExitCode {
             let _ = writeln!(io::stdout(), "{text}");
             ExitCode::SUCCESS
         }
-        Ok(command @ (Command::Picture(..) | Command::Site(_) | Command::New(_))) => {
+        Ok(command @ (Command::Picture(..) | Command::Site(..) | Command::New(_))) => {
             match write(command) {
                 Ok(said) => {
                     let _ = writeln!(io::stdout(), "{said}");
@@ -123,7 +132,7 @@ fn main() -> ExitCode {
                         .map(|_: Leave| ())
                 }
                 Command::Browse(shelf) => browse::Gallery::new(shelf, clock).run(&mut terminal),
-                Command::Print(_) | Command::Picture(..) | Command::Site(_) | Command::New(_) => {
+                Command::Print(_) | Command::Picture(..) | Command::Site(..) | Command::New(_) => {
                     Ok(())
                 }
             };
@@ -148,6 +157,7 @@ fn main() -> ExitCode {
 fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
     let mut shelf = Shelf::default();
     let mut name = None;
+    let (mut site, mut likes) = (None, None);
     let mut look = Look {
         sketch: false,
         still: false,
@@ -214,7 +224,11 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
             }
             "--site" => {
                 let dir = args.next().ok_or("--site needs a folder to write in")?;
-                return Ok(Command::Site(PathBuf::from(dir)));
+                site = Some(PathBuf::from(dir));
+            }
+            "--likes" => {
+                let file = args.next().ok_or("--likes needs a file to read")?;
+                likes = Some(PathBuf::from(file));
             }
             "--new" => {
                 let name = args.next().ok_or("--new needs the new theme's name")?;
@@ -235,6 +249,12 @@ fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
             word if name.is_none() => name = Some(word.to_owned()),
             extra => return Err(format!("one at a time, not `{extra}` as well")),
         }
+    }
+    if let Some(dir) = site {
+        return Ok(Command::Site(dir, likes));
+    }
+    if likes.is_some() {
+        return Err("--likes goes with --site".to_owned());
     }
     if let Some(query) = listing {
         return Ok(Command::Print(list(shelf, &query)));
@@ -302,6 +322,7 @@ Options:
   --size WxH         The picture's size in cells (160x45)
   --scale N          Each of the picture's pixels N across (1)
   --site DIR         Write the gallery's web page and its pictures to DIR
+  --likes FILE       With --site, the likes .github/likes.sh lists
   --new NAME         Start a theme in themes/NAME.rs from a lake at dawn
   -h, --help         Show this help
   -V, --version      Show the version
@@ -446,7 +467,14 @@ mod tests {
         assert!(shot.sketch && shot.size == (160, 45) && shot.scale == 1);
         assert_eq!(
             read("--site _site"),
-            Ok(Command::Site(PathBuf::from("_site")))
+            Ok(Command::Site(PathBuf::from("_site"), None))
+        );
+        assert_eq!(
+            read("--site _site --likes likes.tsv"),
+            Ok(Command::Site(
+                PathBuf::from("_site"),
+                Some(PathBuf::from("likes.tsv"))
+            ))
         );
         assert_eq!(
             read("--new lake-at-dawn"),
@@ -459,6 +487,8 @@ mod tests {
             "--scale 0",
             "--scale 50",
             "--site",
+            "--likes likes.tsv",
+            "--site _site --likes",
             "--new",
         ] {
             assert!(read(wrong).is_err(), "{wrong}");
