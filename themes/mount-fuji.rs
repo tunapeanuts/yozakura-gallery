@@ -39,6 +39,9 @@ use yozakura_gallery::{
 /// What the gallery finds it by.
 pub const TAGS: [&str; 5] = ["japan", "morning", "spring", "mountain", "cherry-blossom"];
 
+/// Who made it, by their name on GitHub.
+pub const AUTHOR: &str = "tunapeanuts";
+
 /// The mark beside the name in notrium's header: four rows of Braille dots,
 /// `#` for a dot, two dots to a character.
 pub const MARK: [&str; 4] = [
@@ -294,7 +297,7 @@ fn pagoda(s: f64, v: f64, pixel: f64) -> Option<Part> {
             0.042
         };
         let half = half.max(least);
-        return (across <= half).then(|| Part::Spire(0.25 + 0.6 * (0.5 - s / half * 0.5)));
+        return (across <= half).then_some(Part::Spire(0.25 + 0.6 * (0.5 - s / half * 0.5)));
     }
     for pair in ROOFS.windows(2) {
         let ((top, eave, ..), (foot, _, _, width)) = (pair[0], pair[1]);

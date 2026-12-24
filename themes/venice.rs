@@ -33,6 +33,9 @@ use yozakura_gallery::{
 /// What the gallery finds it by.
 pub const TAGS: [&str; 5] = ["europe", "italy", "day", "canal", "cloud"];
 
+/// Who made it, by their name on GitHub.
+pub const AUTHOR: &str = "tunapeanuts";
+
 /// The mark beside the name in notrium's header: four rows of Braille dots,
 /// `#` for a dot, two dots to a character.
 pub const MARK: [&str; 4] = [
@@ -851,7 +854,7 @@ impl View {
         if (apart - spread).abs() < 0.04 + 0.03 * back {
             return Some((0.75 * (1.0 - back / 3.0)).max(0.0) * broken);
         }
-        (apart < spread - 0.04 && back < 1.2).then(|| 0.5 * (1.0 - back / 1.2) * broken)
+        (apart < spread - 0.04 && back < 1.2).then_some(0.5 * (1.0 - back / 1.2) * broken)
     }
 
     /// A boat's colour at `x`, `row`, if it is there.

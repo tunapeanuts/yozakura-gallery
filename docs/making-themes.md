@@ -51,6 +51,7 @@ The file needs no `Cargo.toml` and no `main`, as the gallery and notrium both br
 | `//!` lines | what it shows; the first sentence is its title in the gallery | (needed) |
 | `fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels` | the scene | (needed) |
 | `const TAGS: [&str; N]` | the words the gallery finds it by | (needed in the gallery) |
+| `const AUTHOR: &str` | who made it, by their GitHub name without `@`, which the gallery's page shows and links to | no name |
 | `fn page(width: u16, height: u16, seconds: f64) -> Braille` | faint lines behind notrium's page | nothing |
 | `const MARK: [&str; 4]` | the mark beside the name in notrium's header | a hill under a star |
 | `const PALETTE: [Color; 13]` | what notrium's thirteen stone colours become | the stone colours |
@@ -135,3 +136,4 @@ Open a pull request that adds the file to `themes/`.
 The gallery lists it among the others and shows it at random behind its list, and CI checks it as above.
 Once it is in the gallery, `notrium --add-theme lake-at-dawn` takes it into notrium.
 [The gallery's page](https://tunapeanuts.github.io/yozakura-gallery/) is written again from `themes/` whenever main changes, so the theme is on it from then, with a picture drawn from the file; nothing else needs adding.
+It also gets a discussion on GitHub, where a ❤️ on the post counts as a like on the page.

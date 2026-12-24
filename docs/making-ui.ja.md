@@ -44,6 +44,7 @@ ui の名前はファイル名から `.rs` を除いたもので、英小文字�
 | --- | --- |
 | `//!` の行 | 何を描いたか。最初の文が題になる |
 | `const TAGS: [&str; N]` | ギャラリーで探すための言葉 |
+| `const AUTHOR: &str` | 作った人の GitHub の名前（`@` なし）。ギャラリーのページに載る。`""` なら名前を出さない |
 | `const KINDS: [&str; 3]` | 建物の種類の名前。上の表の順に並べる |
 | `const PARTS: [&str; 5]` | 部分の名前。上の表の順に並べる |
 | `fn frame(pen: &mut Pen, kind: Kind, heights: &[usize], ink: &Ink)` | 建物の壁、階、屋根や塔。`heights` は区画ごとの階数で、左から並ぶ |

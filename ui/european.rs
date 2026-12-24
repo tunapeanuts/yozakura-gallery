@@ -23,6 +23,9 @@ use yozakura_gallery::town::{BAY, COLUMN, Ink, Kind, Part, Pen, Piece};
 /// What the gallery finds it by.
 pub const TAGS: [&str; 4] = ["europe", "stone", "gothic", "baroque"];
 
+/// Who made it, by their name on GitHub.
+pub const AUTHOR: &str = "tunapeanuts";
+
 /// What each kind of building is called: one whose notes gather round a
 /// hub, one whose notes run in chains, and any other.
 pub const KINDS: [&str; 3] = ["Baroque", "Gothic", "Romanesque"];

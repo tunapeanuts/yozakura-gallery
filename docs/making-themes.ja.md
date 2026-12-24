@@ -57,6 +57,7 @@ fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels {
 | `//!` の行 | 何を描いたか。最初の文がギャラリーでの題になる | （必須） |
 | `fn panorama(width: u16, rows: u16, horizon: u16, seconds: f64) -> Pixels` | 景色 | （必須） |
 | `const TAGS: [&str; N]` | ギャラリーで探すための言葉 | （ギャラリーでは必須） |
+| `const AUTHOR: &str` | 作った人の GitHub の名前（`@` なし）。ギャラリーのページに載り、リンクになる | 名前を出さない |
 | `fn page(width: u16, height: u16, seconds: f64) -> Braille` | notrium のページの奥に引く淡い線 | 何も引かない |
 | `const MARK: [&str; 4]` | notrium のヘッダーで名前の横に出すマーク | 星の下の丘 |
 | `const PALETTE: [Color; 13]` | notrium の 13 色の石の色を、それぞれ何色に置き換えるか | 石の色のまま |
@@ -163,3 +164,4 @@ CI は、上に挙げた確認をこのファイルにも行う。
 [ギャラリーのページ](https://tunapeanuts.github.io/yozakura-gallery/) は、main が変わるたびに `themes/` から作り直される。
 そのため、main に入ったテーマは、ファイルから描いた絵と一緒にページに載る。
 ほかに足すものはない。
+テーマごとに GitHub の Discussion も作られ、その投稿に付いた ❤️ が、ページの「いいね」として数えられる。

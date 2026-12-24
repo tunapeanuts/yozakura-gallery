@@ -48,6 +48,9 @@ use yozakura_gallery::{
 /// What the gallery finds it by.
 pub const TAGS: [&str; 6] = ["night", "winter", "aurora", "mountain", "sea", "village"];
 
+/// Who made it, by their name on GitHub.
+pub const AUTHOR: &str = "tunapeanuts";
+
 /// The mark beside the name in notrium's header: four rows of Braille dots,
 /// `#` for a dot, two dots to a character.
 pub const MARK: [&str; 4] = [

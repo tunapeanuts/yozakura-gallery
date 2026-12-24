@@ -22,6 +22,7 @@ type Art = &'static [&'static str];
 struct Ui {
     name: &'static str,
     tags: &'static [&'static str],
+    author: &'static str,
     kinds: [&'static str; 3],
     parts: [&'static str; 5],
     frame: fn(&mut Pen, Kind, &[usize], &Ink),
@@ -36,6 +37,7 @@ macro_rules! ui {
         Ui {
             name: $name,
             tags: &$file::TAGS,
+            author: $file::AUTHOR,
             kinds: $file::KINDS,
             parts: $file::PARTS,
             frame: $file::frame,
@@ -140,6 +142,11 @@ fn each_ui_says_what_it_is_and_names_everything() {
             ui.name
         );
         assert!(!ui.tags.is_empty(), "{}: give it tags", ui.name);
+        assert!(
+            !ui.author.starts_with('@'),
+            "{}: leave out the `@`",
+            ui.name
+        );
         for tag in ui.tags {
             let fit = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
             assert!(
