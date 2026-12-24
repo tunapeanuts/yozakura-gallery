@@ -35,6 +35,19 @@ impl Picture {
         Self::from_cells(&buf)
     }
 
+    /// `width` pixels across and `height` down, each the red, green and
+    /// blue `pixel` gives for how far across and down it is.
+    pub(crate) fn from_fn(
+        width: usize,
+        height: usize,
+        pixel: impl Fn(usize, usize) -> [u8; 3],
+    ) -> Self {
+        let rgb = (0..width * height)
+            .flat_map(|at| pixel(at % width, at / width))
+            .collect();
+        Self { width, height, rgb }
+    }
+
     /// The cells of `buf` as they look.
     pub(crate) fn from_cells(buf: &Buffer) -> Self {
         let area = buf.area;
