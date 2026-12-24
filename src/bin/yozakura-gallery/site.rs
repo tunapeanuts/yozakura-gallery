@@ -7,7 +7,7 @@
 //! `site/fonts/` in the repository, and the workflow puts that folder beside
 //! the page. A page without it is set in the reader's own monospace fonts.
 
-use std::{fmt::Write as _, fs, io, path::Path};
+use std::{fmt::Write as _, fs, io, path::Path, process::Command};
 
 use ratatui::style::Color;
 
@@ -64,8 +64,48 @@ pub(crate) fn write(dir: &Path) -> io::Result<usize> {
     fs::write(dir.join("favicon.svg"), icon::svg())?;
     fs::write(dir.join("favicon.png"), icon::picture().png())?;
     fs::write(dir.join("sitemap.xml"), sitemap())?;
-    fs::write(dir.join("index.html"), page())?;
+    fs::write(dir.join("index.html"), page(added))?;
     Ok(pictures)
+}
+
+/// When a file came into the gallery.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Added {
+    /// In seconds, to put the files in order by.
+    time: u64,
+    /// The day, as the card shows it.
+    day: String,
+}
+
+/// When `entry`'s file came into the gallery, as the history of the
+/// repository the command is run in has it; `None` without that history,
+/// or where it is cut short, as every file then seems to come in at once.
+fn added(entry: Entry) -> Option<Added> {
+    if git(&["rev-parse", "--is-shallow-repository"])?.trim() != "false" {
+        return None;
+    }
+    let log = git(&[
+        "log",
+        "--follow",
+        "--diff-filter=A",
+        "--format=%ct %cs",
+        "--",
+        entry.file(),
+    ])?;
+    // The oldest comes last.
+    let (time, day) = log.lines().last()?.split_once(' ')?;
+    Some(Added {
+        time: time.parse().ok()?,
+        day: day.to_owned(),
+    })
+}
+
+/// What `git` answers, if it is there and the command does what it is
+/// asked.
+fn git(args: &[&str]) -> Option<String> {
+    let output = Command::new("git").args(args).output().ok()?;
+    let answer = String::from_utf8(output.stdout).ok()?;
+    output.status.success().then_some(answer)
 }
 
 /// The list of pages a search engine reads: the one page there is.
@@ -77,8 +117,9 @@ fn sitemap() -> String {
     )
 }
 
-/// The page, listing every theme and ui.
-fn page() -> String {
+/// The page, listing every theme and ui, each with the day `added` says it
+/// came in. They can be put in order by it only if it is known for all.
+fn page(added: impl Fn(Entry) -> Option<Added>) -> String {
     let themes = Entry::on(Shelf::Themes);
     let uis = Entry::on(Shelf::Ui);
     let mut tags: Vec<&str> = themes
@@ -88,6 +129,18 @@ fn page() -> String {
         .collect();
     tags.sort_unstable();
     tags.dedup();
+    let dated = |entries: Vec<Entry>| -> Vec<(Entry, Option<Added>)> {
+        entries
+            .into_iter()
+            .map(|entry| (entry, added(entry)))
+            .collect()
+    };
+    let (themes, uis) = (dated(themes), dated(uis));
+    let sorts = if themes.iter().chain(&uis).all(|(_, added)| added.is_some()) {
+        SORTS
+    } else {
+        ""
+    };
     let mut html = String::new();
     let _ = write!(
         html,
@@ -120,7 +173,7 @@ fn page() -> String {
 <p class="lead">A gallery of themes that move in the terminal, each a scene in one Rust file.<br>Each is drawn here as it stands still; <code>yozakura-gallery NAME</code> shows it moving.</p>
 <label class="search" for="search"><span class="key" aria-hidden="true">/</span><input id="search" type="search" placeholder="night #japan" autocomplete="off" spellcheck="false" aria-label="Search by name, by what it shows, or by #tag"></label>
 <p class="hint">Search by name, by what it shows, or by #tag: / goes to the search, Esc clears it.</p>
-<p class="index">"#
+{sorts}<p class="index">"#
     );
     for tag in &tags {
         let tag = escape(tag);
@@ -167,7 +220,7 @@ fn page() -> String {
 
 /// Puts the section of one shelf in `html`: its folder's name, how many of
 /// its files the search shows, and each of them.
-fn section(html: &mut String, shelf: Shelf, about: &str, entries: &[Entry]) {
+fn section(html: &mut String, shelf: Shelf, about: &str, entries: &[(Entry, Option<Added>)]) {
     let folder = shelf.folder();
     let _ = write!(
         html,
@@ -179,28 +232,47 @@ fn section(html: &mut String, shelf: Shelf, about: &str, entries: &[Entry]) {
         about = escape(about),
         count = entries.len(),
     );
-    for &entry in entries {
-        card(html, entry);
+    for (entry, added) in entries {
+        card(html, *entry, added.as_ref());
     }
     html.push_str("</div>\n</section>\n");
 }
 
-/// Puts one theme or ui in `html`: its picture, name, what it shows, its
-/// tags and colours, and how each program uses it.
-fn card(html: &mut String, entry: Entry) {
+/// Puts one theme or ui in `html`: its picture, name, who made it and when
+/// it was added, what it shows, its tags and colours, and how each program uses it.
+fn card(html: &mut String, entry: Entry, added: Option<&Added>) {
     let name = escape(entry.name());
     let folder = entry.shelf().folder();
     let (width, height) = (
         2 * usize::from(CELLS.0) * SCALE,
         4 * usize::from(CELLS.1) * SCALE,
     );
+    let by: Vec<String> = [
+        entry.author().map(|author| {
+            let author = escape(author);
+            format!(r#"by <a href="https://github.com/{author}">{author}</a>"#)
+        }),
+        added.map(|added| {
+            let day = escape(&added.day);
+            format!(r#"<time datetime="{day}">{day}</time>"#)
+        }),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let by = if by.is_empty() {
+        String::new()
+    } else {
+        format!("<p class=\"by\">{}</p>\n", by.join(" · "))
+    };
     let _ = write!(
         html,
-        r#"<article class="entry" data-name="{name}" data-about="{about_lower}" data-tags="{tags}">
+        r#"<article class="entry" data-name="{name}" data-about="{about_lower}" data-tags="{tags}" data-added="{time}">
 <a href="{folder}/{name}.png"><img src="{folder}/{name}.png" width="{width}" height="{height}" alt="{title}" loading="lazy"></a>
 <h3><span class="mark" aria-hidden="true">{mark}</span> <a href="{REPOSITORY}/blob/main/{file}">{name}</a></h3>
-<p>{about}</p>
+{by}<p>{about}</p>
 <p class="tags">"#,
+        time = added.map_or(0, |added| added.time),
         about_lower = escape(&entry.about().to_lowercase()),
         tags = escape(&entry.tags().join(" ")),
         title = escape(entry.title()),
@@ -269,6 +341,10 @@ fn escape(text: &str) -> String {
     escaped
 }
 
+/// The orders the files can be put in, under the search.
+const SORTS: &str = r#"<p class="sorts">Sort by <button type="button" data-sort="name" aria-pressed="true">name</button> <button type="button" data-sort="newest" aria-pressed="false">newest</button></p>
+"#;
+
 const STYLE: &str = r#"
 /* Fira Code, from fonts/ beside the page; its licence is fonts/OFL.txt. */
 @font-face { font-family: "Fira Code"; src: url("fonts/FiraCode-VF.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
@@ -297,6 +373,10 @@ code { font: inherit; color: var(--command); }
 #search::placeholder { color: var(--dim); opacity: 1; }
 #search::-webkit-search-cancel-button { display: none; }
 .hint { margin: 0.5em 0 0; color: var(--dim); font-size: 0.87rem; }
+.sorts { margin: 1em 0 0; color: var(--dim); }
+.sorts button { margin: 0 0 0 1ch; padding: 0; border: 0; background: none; color: var(--quiet); font: inherit; cursor: pointer; }
+.sorts button:hover, .sorts button:focus-visible { color: var(--accent); outline: 0; text-decoration: underline; }
+.sorts button[aria-pressed="true"] { color: var(--accent); }
 .index { margin: 1.2em 0 0; color: var(--quiet); }
 .index button { margin: 0 1.5ch 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .index button:hover, .index button:focus-visible { color: var(--accent); outline: 0; text-decoration: underline; }
@@ -314,6 +394,9 @@ h2::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .entry h3 a { color: var(--text); text-decoration: none; }
 .entry h3 a:hover { color: var(--accent); }
 .entry p { margin: 4px 0; }
+.entry .by { margin: 0 0 6px; color: var(--dim); font-size: 0.87rem; }
+.by a { color: var(--quiet); text-decoration: none; }
+.by a:hover { color: var(--accent); }
 .mark { color: var(--accent); letter-spacing: -0.05em; }
 .tags button { margin: 0 2px 6px 0; padding: 1px 8px; border: 1px solid var(--line); background: none; color: var(--quiet); font: inherit; font-size: 0.85rem; cursor: pointer; }
 .tags button:hover { color: var(--text); border-color: var(--accent); }
@@ -372,6 +455,37 @@ search.addEventListener("input", () => {
 });
 search.value = new URLSearchParams(location.search).get("q") || "";
 show();
+// By name, as the page is written, or the newest first, and by name among
+// those added at once; kept in the address as the search is.
+const sorts = [...document.querySelectorAll("[data-sort]")];
+function sort(by) {
+  const byName = (a, b) => (a.dataset.name < b.dataset.name ? -1 : 1);
+  const order = by === "newest"
+    ? (a, b) => b.dataset.added - a.dataset.added || byName(a, b)
+    : byName;
+  for (const grid of document.querySelectorAll(".grid")) {
+    grid.append(...[...grid.children].sort(order));
+  }
+  for (const button of sorts) {
+    button.setAttribute("aria-pressed", button.dataset.sort === by);
+  }
+}
+for (const button of sorts) {
+  button.addEventListener("click", () => {
+    const by = button.dataset.sort;
+    const url = new URL(location.href);
+    if (by === "newest") {
+      url.searchParams.set("sort", by);
+    } else {
+      url.searchParams.delete("sort");
+    }
+    history.replaceState(null, "", url);
+    sort(by);
+  });
+}
+if (sorts.length && new URLSearchParams(location.search).get("sort") === "newest") {
+  sort("newest");
+}
 document.addEventListener("click", (event) => {
   const tag = event.target.closest("[data-tag]");
   if (tag) {
@@ -423,7 +537,7 @@ mod tests {
 
     #[test]
     fn the_page_shows_every_one_with_its_picture_and_how_to_use_it() {
-        let page = page();
+        let page = page(|_| None);
         for shelf in Shelf::ALL {
             for entry in Entry::on(shelf) {
                 let name = entry.name();
@@ -447,6 +561,25 @@ mod tests {
         assert!(page.contains(r#"<div class="commands"><code>notrium --ui japanese</code></div>"#));
         assert!(page.contains(r#"data-tag="japan""#));
         assert!(page.ends_with("</html>\n"));
+    }
+
+    #[test]
+    fn a_card_says_who_made_it_and_when_and_the_page_sorts_only_with_every_day() {
+        let day = |_| {
+            Some(Added {
+                time: 1_798_000_000,
+                day: "2026-12-23".to_owned(),
+            })
+        };
+        let dated = page(day);
+        assert!(dated.contains(SORTS));
+        assert!(dated.contains(r#"data-added="1798000000""#));
+        assert!(dated.contains(
+            r#"<p class="by">by <a href="https://github.com/tunapeanuts">tunapeanuts</a> · <time datetime="2026-12-23">2026-12-23</time></p>"#
+        ));
+        assert!(!page(|_| None).contains(SORTS));
+        let some = page(|entry| (entry.name() != "kiyomizu").then(|| day(entry)).flatten());
+        assert!(!some.contains(SORTS));
     }
 
     #[test]

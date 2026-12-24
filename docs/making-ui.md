@@ -41,6 +41,7 @@ It needs no `Cargo.toml` and no `main`, and every item below, each `pub`.
 | --- | --- |
 | `//!` lines | what it draws; the first sentence is its title |
 | `const TAGS: [&str; N]` | the words the gallery will find it by |
+| `const AUTHOR: &str` | who made it, by their GitHub name without `@`, for the gallery's page; `""` shows no name |
 | `const KINDS: [&str; 3]` | the names of the kinds, in the order of the table above |
 | `const PARTS: [&str; 5]` | the names of the parts, in the order of the table above |
 | `fn frame(pen: &mut Pen, kind: Kind, heights: &[usize], ink: &Ink)` | a building's walls, storeys and crown; `heights` holds the storeys of each bay, left to right |

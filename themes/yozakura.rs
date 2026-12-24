@@ -43,6 +43,9 @@ use yozakura_gallery::{
 /// What the gallery finds it by.
 pub const TAGS: [&str; 5] = ["japan", "tokyo", "night", "spring", "cherry-blossom"];
 
+/// Who made it, by their name on GitHub.
+pub const AUTHOR: &str = "tunapeanuts";
+
 /// The mark beside the name in notrium's header: four rows of Braille dots,
 /// `#` for a dot, two dots to a character.
 pub const MARK: [&str; 4] = [
@@ -559,7 +562,7 @@ impl View {
         // gets that far out before the end of the moat.
         let ahead = |lateral: f64| {
             (side > 0.0 && lateral > from)
-                .then(|| focal * lateral / side)
+                .then_some(focal * lateral / side)
                 .filter(|&z| z < END)
         };
         if mirror.is_none() && dy > 0.0 {

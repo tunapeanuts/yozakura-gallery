@@ -41,6 +41,10 @@ pub(crate) mod __gallery {
         &super::TAGS
     }
 
+    pub(crate) fn author() -> &'static str {
+        super::AUTHOR
+    }
+
     pub(crate) fn mark() -> &'static [&'static str] {
         &super::MARK
     }
@@ -162,7 +166,7 @@ fn uis(folder: &Path) -> String {
             path.display().to_string()
         ));
         listed.push_str(&format!(
-            "    Ui {{\n        name: {name:?},\n        file: {file:?},\n        about: {about:?},\n        tags: &{module}::TAGS,\n        kinds: {module}::KINDS,\n        parts: {module}::PARTS,\n        frame: {module}::frame,\n        piece: {module}::piece,\n        alone: {module}::alone,\n        miniature: {module}::miniature,\n        street: {module}::STREET,\n    }},\n",
+            "    Ui {{\n        name: {name:?},\n        file: {file:?},\n        about: {about:?},\n        tags: &{module}::TAGS,\n        author: {module}::AUTHOR,\n        kinds: {module}::KINDS,\n        parts: {module}::PARTS,\n        frame: {module}::frame,\n        piece: {module}::piece,\n        alone: {module}::alone,\n        miniature: {module}::miniature,\n        street: {module}::STREET,\n    }},\n",
             file = format!("ui/{name}.rs"),
         ));
     }
@@ -191,7 +195,7 @@ fn themes(folder: &Path, copies: &Path) -> String {
             copy.display().to_string()
         ));
         listed.push_str(&format!(
-            "    Theme {{\n        name: {name:?},\n        file: {file:?},\n        about: {about:?},\n        tags: {module}::__gallery::tags,\n        mark: {module}::__gallery::mark,\n        palette: {module}::__gallery::palette,\n        architecture: {module}::__gallery::architecture,\n        panorama: {module}::__gallery::panorama,\n        page: {module}::__gallery::page,\n    }},\n",
+            "    Theme {{\n        name: {name:?},\n        file: {file:?},\n        about: {about:?},\n        tags: {module}::__gallery::tags,\n        author: {module}::__gallery::author,\n        mark: {module}::__gallery::mark,\n        palette: {module}::__gallery::palette,\n        architecture: {module}::__gallery::architecture,\n        panorama: {module}::__gallery::panorama,\n        page: {module}::__gallery::page,\n    }},\n",
             file = format!("themes/{name}.rs"),
         ));
     }

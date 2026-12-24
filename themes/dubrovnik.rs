@@ -35,6 +35,9 @@ use yozakura_gallery::{
 /// What the gallery finds it by.
 pub const TAGS: [&str; 6] = ["europe", "croatia", "afternoon", "sea", "harbour", "town"];
 
+/// Who made it, by their name on GitHub.
+pub const AUTHOR: &str = "tunapeanuts";
+
 /// The mark beside the name in notrium's header: four rows of Braille dots,
 /// `#` for a dot, two dots to a character.
 pub const MARK: [&str; 4] = [
@@ -232,7 +235,7 @@ fn mincheta(u: f64, v: f64, least: f64) -> Option<Part> {
     }
     let across = |half: f64| {
         let half = half.max(least);
-        (u.abs() <= half).then(|| u / half)
+        (u.abs() <= half).then_some(u / half)
     };
     // Crenels only where they are at least a pixel apart.
     let crenels = least < 0.025;
