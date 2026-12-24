@@ -297,7 +297,7 @@ fn pagoda(s: f64, v: f64, pixel: f64) -> Option<Part> {
             0.042
         };
         let half = half.max(least);
-        return (across <= half).then(|| Part::Spire(0.25 + 0.6 * (0.5 - s / half * 0.5)));
+        return (across <= half).then_some(Part::Spire(0.25 + 0.6 * (0.5 - s / half * 0.5)));
     }
     for pair in ROOFS.windows(2) {
         let ((top, eave, ..), (foot, _, _, width)) = (pair[0], pair[1]);

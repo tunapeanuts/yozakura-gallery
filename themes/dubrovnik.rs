@@ -235,7 +235,7 @@ fn mincheta(u: f64, v: f64, least: f64) -> Option<Part> {
     }
     let across = |half: f64| {
         let half = half.max(least);
-        (u.abs() <= half).then(|| u / half)
+        (u.abs() <= half).then_some(u / half)
     };
     // Crenels only where they are at least a pixel apart.
     let crenels = least < 0.025;

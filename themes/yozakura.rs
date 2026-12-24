@@ -562,7 +562,7 @@ impl View {
         // gets that far out before the end of the moat.
         let ahead = |lateral: f64| {
             (side > 0.0 && lateral > from)
-                .then(|| focal * lateral / side)
+                .then_some(focal * lateral / side)
                 .filter(|&z| z < END)
         };
         if mirror.is_none() && dy > 0.0 {
