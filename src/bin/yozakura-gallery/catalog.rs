@@ -59,6 +59,7 @@ pub(crate) struct Theme {
     /// The first paragraph of the file's `//!` lines.
     pub(crate) about: &'static str,
     pub(crate) tags: fn() -> &'static [&'static str],
+    pub(crate) author: fn() -> &'static str,
     pub(crate) mark: fn() -> &'static [&'static str],
     pub(crate) palette: fn() -> &'static [Color],
     pub(crate) architecture: fn() -> &'static str,
@@ -83,6 +84,7 @@ pub(crate) struct Ui {
     /// The first paragraph of the file's `//!` lines.
     pub(crate) about: &'static str,
     pub(crate) tags: &'static [&'static str],
+    pub(crate) author: &'static str,
     pub(crate) kinds: [&'static str; 3],
     pub(crate) parts: [&'static str; 5],
     pub(crate) frame: fn(&mut Pen, Kind, &[usize], &Ink),
@@ -189,6 +191,8 @@ pub(crate) mod defaults {
     use yozakura_gallery::Braille;
 
     pub(crate) const TAGS: [&str; 0] = [];
+
+    pub(crate) const AUTHOR: &str = "";
 
     pub(crate) const MARK: [&str; 4] = [
         ".........#..",
@@ -299,6 +303,15 @@ impl Entry {
             File::Theme(theme) => (theme.tags)(),
             File::Ui(ui) => ui.tags,
         }
+    }
+
+    /// Who made it, by their name on GitHub, if its file says.
+    pub(crate) fn author(self) -> Option<&'static str> {
+        let author = match self.0 {
+            File::Theme(theme) => (theme.author)(),
+            File::Ui(ui) => ui.author,
+        };
+        (!author.is_empty()).then_some(author)
     }
 
     /// A theme's mark; a ui has none.
@@ -636,6 +649,26 @@ mod tests {
                 Entry::find(Shelf::Ui, architecture).is_some_and(|ui| ui.name() == architecture),
                 "{name}: name a file in ui/ as the architecture"
             );
+        }
+    }
+
+    #[test]
+    fn every_author_is_a_name_github_could_have() {
+        for entry in Entry::on(Shelf::Themes)
+            .into_iter()
+            .chain(Entry::on(Shelf::Ui))
+        {
+            if let Some(author) = entry.author() {
+                assert!(
+                    author.len() <= 39
+                        && !author.starts_with('-')
+                        && author
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || c == '-'),
+                    "{}: give AUTHOR a GitHub name, without `@`, not `{author}`",
+                    entry.name()
+                );
+            }
         }
     }
 
