@@ -48,9 +48,53 @@ const COLOURS: [&str; 13] = [
     "sand", "rust", "rubric",
 ];
 
+/// How many like a theme or ui, and where to say so: the hearts on its
+/// discussion on GitHub, and the discussion's address.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Likes {
+    /// The file, from the top of the repository.
+    file: String,
+    count: u64,
+    address: String,
+}
+
+/// The likes `text` lists, as `.github/likes.sh` writes them: a line for
+/// each file, with its path, how many like it and the address of its
+/// discussion, a tab between them.
+pub(crate) fn likes(text: &str) -> Result<Vec<Likes>, String> {
+    let read = |line: &str| {
+        let mut parts = line.split('\t');
+        let likes = Likes {
+            file: parts.next()?.to_owned(),
+            count: parts.next()?.parse().ok()?,
+            address: parts.next()?.to_owned(),
+        };
+        let fit = likes.address.starts_with("https://github.com/") && parts.next().is_none();
+        fit.then_some(likes)
+    };
+    text.lines()
+        .enumerate()
+        .map(|(i, line)| {
+            read(line).ok_or_else(|| {
+                format!(
+                    "line {}: give a file, a number and an address on GitHub, not `{line}`",
+                    i + 1
+                )
+            })
+        })
+        .collect()
+}
+
+/// What the page knows of a file beyond what the file says.
+#[derive(Clone, Debug, Default)]
+struct Known {
+    added: Option<Added>,
+    likes: Option<Likes>,
+}
+
 /// Writes the page, its icon, its sitemap and its pictures in `dir`, and gives how many
 /// pictures of themes and uis.
-pub(crate) fn write(dir: &Path) -> io::Result<usize> {
+pub(crate) fn write(dir: &Path, likes: &[Likes]) -> io::Result<usize> {
     let mut pictures = 0;
     for shelf in Shelf::ALL {
         let folder = dir.join(shelf.folder());
@@ -64,7 +108,14 @@ pub(crate) fn write(dir: &Path) -> io::Result<usize> {
     fs::write(dir.join("favicon.svg"), icon::svg())?;
     fs::write(dir.join("favicon.png"), icon::picture().png())?;
     fs::write(dir.join("sitemap.xml"), sitemap())?;
-    fs::write(dir.join("index.html"), page(added))?;
+    let known = |entry: Entry| Known {
+        added: added(entry),
+        likes: likes
+            .iter()
+            .find(|likes| likes.file == entry.file())
+            .cloned(),
+    };
+    fs::write(dir.join("index.html"), page(known))?;
     Ok(pictures)
 }
 
@@ -117,9 +168,10 @@ fn sitemap() -> String {
     )
 }
 
-/// The page, listing every theme and ui, each with the day `added` says it
-/// came in. They can be put in order by it only if it is known for all.
-fn page(added: impl Fn(Entry) -> Option<Added>) -> String {
+/// The page, listing every theme and ui, each with what is `known` of
+/// it. They can be put in order by the day they were added only if it is
+/// known for all, and by their likes if any can be liked.
+fn page(known: impl Fn(Entry) -> Known) -> String {
     let themes = Entry::on(Shelf::Themes);
     let uis = Entry::on(Shelf::Ui);
     let mut tags: Vec<&str> = themes
@@ -129,18 +181,18 @@ fn page(added: impl Fn(Entry) -> Option<Added>) -> String {
         .collect();
     tags.sort_unstable();
     tags.dedup();
-    let dated = |entries: Vec<Entry>| -> Vec<(Entry, Option<Added>)> {
+    let know = |entries: Vec<Entry>| -> Vec<(Entry, Known)> {
         entries
             .into_iter()
-            .map(|entry| (entry, added(entry)))
+            .map(|entry| (entry, known(entry)))
             .collect()
     };
-    let (themes, uis) = (dated(themes), dated(uis));
-    let sorts = if themes.iter().chain(&uis).all(|(_, added)| added.is_some()) {
-        SORTS
-    } else {
-        ""
-    };
+    let (themes, uis) = (know(themes), know(uis));
+    let mut all = themes.iter().chain(&uis).map(|(_, known)| known);
+    let sorts = sorts(
+        all.clone().all(|known| known.added.is_some()),
+        all.any(|known| known.likes.is_some()),
+    );
     let mut html = String::new();
     let _ = write!(
         html,
@@ -220,7 +272,7 @@ fn page(added: impl Fn(Entry) -> Option<Added>) -> String {
 
 /// Puts the section of one shelf in `html`: its folder's name, how many of
 /// its files the search shows, and each of them.
-fn section(html: &mut String, shelf: Shelf, about: &str, entries: &[(Entry, Option<Added>)]) {
+fn section(html: &mut String, shelf: Shelf, about: &str, entries: &[(Entry, Known)]) {
     let folder = shelf.folder();
     let _ = write!(
         html,
@@ -232,15 +284,16 @@ fn section(html: &mut String, shelf: Shelf, about: &str, entries: &[(Entry, Opti
         about = escape(about),
         count = entries.len(),
     );
-    for (entry, added) in entries {
-        card(html, *entry, added.as_ref());
+    for (entry, known) in entries {
+        card(html, *entry, known);
     }
     html.push_str("</div>\n</section>\n");
 }
 
-/// Puts one theme or ui in `html`: its picture, name, who made it and when
-/// it was added, what it shows, its tags and colours, and how each program uses it.
-fn card(html: &mut String, entry: Entry, added: Option<&Added>) {
+/// Puts one theme or ui in `html`: its picture, name, who made it, when it
+/// was added and how many like it, what it shows, its tags and colours, and how each program uses it.
+fn card(html: &mut String, entry: Entry, known: &Known) {
+    let (added, likes) = (known.added.as_ref(), known.likes.as_ref());
     let name = escape(entry.name());
     let folder = entry.shelf().folder();
     let (width, height) = (
@@ -260,19 +313,31 @@ fn card(html: &mut String, entry: Entry, added: Option<&Added>) {
     .into_iter()
     .flatten()
     .collect();
-    let by = if by.is_empty() {
-        String::new()
-    } else {
-        format!("<p class=\"by\">{}</p>\n", by.join(" · "))
-    };
+    let mut by = by.join(" · ");
+    if let Some(likes) = likes {
+        // A heart alone until someone likes it.
+        let (heart, count) = match likes.count {
+            0 => ('♡', "like".to_owned()),
+            count => ('♥', count.to_string()),
+        };
+        let _ = write!(
+            by,
+            r#"<a class="like" href="{address}" title="Like it with a heart on its discussion on GitHub">{heart} {count}</a>"#,
+            address = escape(&likes.address),
+        );
+    }
+    if !by.is_empty() {
+        by = format!("<p class=\"by\">{by}</p>\n");
+    }
     let _ = write!(
         html,
-        r#"<article class="entry" data-name="{name}" data-about="{about_lower}" data-tags="{tags}" data-added="{time}">
+        r#"<article class="entry" data-name="{name}" data-about="{about_lower}" data-tags="{tags}" data-added="{time}" data-likes="{count}">
 <a href="{folder}/{name}.png"><img src="{folder}/{name}.png" width="{width}" height="{height}" alt="{title}" loading="lazy"></a>
 <h3><span class="mark" aria-hidden="true">{mark}</span> <a href="{REPOSITORY}/blob/main/{file}">{name}</a></h3>
 {by}<p>{about}</p>
 <p class="tags">"#,
         time = added.map_or(0, |added| added.time),
+        count = likes.map_or(0, |likes| likes.count),
         about_lower = escape(&entry.about().to_lowercase()),
         tags = escape(&entry.tags().join(" ")),
         title = escape(entry.title()),
@@ -341,9 +406,26 @@ fn escape(text: &str) -> String {
     escaped
 }
 
-/// The orders the files can be put in, under the search.
-const SORTS: &str = r#"<p class="sorts">Sort by <button type="button" data-sort="name" aria-pressed="true">name</button> <button type="button" data-sort="newest" aria-pressed="false">newest</button></p>
-"#;
+/// The orders the files can be put in, under the search: by name, and by
+/// the newest and the most liked where that is known; nothing if by name
+/// alone.
+fn sorts(newest: bool, popular: bool) -> String {
+    if !newest && !popular {
+        return String::new();
+    }
+    let mut html = String::from(r#"<p class="sorts">Sort by"#);
+    for (order, known) in [("name", true), ("newest", newest), ("popular", popular)] {
+        if known {
+            let _ = write!(
+                html,
+                r#" <button type="button" data-sort="{order}" aria-pressed="{}">{order}</button>"#,
+                order == "name"
+            );
+        }
+    }
+    html.push_str("</p>\n");
+    html
+}
 
 const STYLE: &str = r#"
 /* Fira Code, from fonts/ beside the page; its licence is fonts/OFL.txt. */
@@ -395,6 +477,7 @@ h2::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .entry h3 a:hover { color: var(--accent); }
 .entry p { margin: 4px 0; }
 .entry .by { margin: 0 0 6px; color: var(--dim); font-size: 0.87rem; }
+.by .like { float: right; }
 .by a { color: var(--quiet); text-decoration: none; }
 .by a:hover { color: var(--accent); }
 .mark { color: var(--accent); letter-spacing: -0.05em; }
@@ -455,14 +538,15 @@ search.addEventListener("input", () => {
 });
 search.value = new URLSearchParams(location.search).get("q") || "";
 show();
-// By name, as the page is written, or the newest first, and by name among
-// those added at once; kept in the address as the search is.
+// By name, as the page is written, the newest first, or the most liked
+// first and the newest among those liked as much; by name where that is the
+// same too. Kept in the address as the search is.
 const sorts = [...document.querySelectorAll("[data-sort]")];
 function sort(by) {
   const byName = (a, b) => (a.dataset.name < b.dataset.name ? -1 : 1);
-  const order = by === "newest"
-    ? (a, b) => b.dataset.added - a.dataset.added || byName(a, b)
-    : byName;
+  const newest = (a, b) => b.dataset.added - a.dataset.added || byName(a, b);
+  const popular = (a, b) => b.dataset.likes - a.dataset.likes || newest(a, b);
+  const order = { newest, popular }[by] || byName;
   for (const grid of document.querySelectorAll(".grid")) {
     grid.append(...[...grid.children].sort(order));
   }
@@ -474,17 +558,18 @@ for (const button of sorts) {
   button.addEventListener("click", () => {
     const by = button.dataset.sort;
     const url = new URL(location.href);
-    if (by === "newest") {
-      url.searchParams.set("sort", by);
-    } else {
+    if (by === "name") {
       url.searchParams.delete("sort");
+    } else {
+      url.searchParams.set("sort", by);
     }
     history.replaceState(null, "", url);
     sort(by);
   });
 }
-if (sorts.length && new URLSearchParams(location.search).get("sort") === "newest") {
-  sort("newest");
+const asked = new URLSearchParams(location.search).get("sort");
+if (sorts.some((button) => button.dataset.sort === asked)) {
+  sort(asked);
 }
 document.addEventListener("click", (event) => {
   const tag = event.target.closest("[data-tag]");
@@ -537,7 +622,7 @@ mod tests {
 
     #[test]
     fn the_page_shows_every_one_with_its_picture_and_how_to_use_it() {
-        let page = page(|_| None);
+        let page = page(|_| Known::default());
         for shelf in Shelf::ALL {
             for entry in Entry::on(shelf) {
                 let name = entry.name();
@@ -565,21 +650,52 @@ mod tests {
 
     #[test]
     fn a_card_says_who_made_it_and_when_and_the_page_sorts_only_with_every_day() {
-        let day = |_| {
-            Some(Added {
+        let day = |_| Known {
+            added: Some(Added {
                 time: 1_798_000_000,
                 day: "2026-12-23".to_owned(),
-            })
+            }),
+            likes: None,
         };
         let dated = page(day);
-        assert!(dated.contains(SORTS));
+        assert!(dated.contains(r#"data-sort="newest""#));
+        assert!(!dated.contains(r#"data-sort="popular""#));
         assert!(dated.contains(r#"data-added="1798000000""#));
         assert!(dated.contains(
             r#"<p class="by">by <a href="https://github.com/tunapeanuts">tunapeanuts</a> · <time datetime="2026-12-23">2026-12-23</time></p>"#
         ));
-        assert!(!page(|_| None).contains(SORTS));
-        let some = page(|entry| (entry.name() != "kiyomizu").then(|| day(entry)).flatten());
-        assert!(!some.contains(SORTS));
+        assert!(!page(|_| Known::default()).contains(r#"<p class="sorts">"#));
+        let some = page(|entry| match entry.name() {
+            "kiyomizu" => Known::default(),
+            _ => day(entry),
+        });
+        assert!(!some.contains(r#"<p class="sorts">"#));
+    }
+
+    #[test]
+    fn a_card_says_how_many_like_it_and_the_page_sorts_by_the_most_liked() {
+        let listed = likes(
+            "themes/kiyomizu.rs\t3\thttps://github.com/o/n/discussions/1\nui/japanese.rs\t0\thttps://github.com/o/n/discussions/2\n",
+        )
+        .unwrap();
+        let page = page(|entry| Known {
+            added: None,
+            likes: listed.iter().find(|l| l.file == entry.file()).cloned(),
+        });
+        assert!(page.contains(r#"data-sort="popular""#));
+        assert!(!page.contains(r#"data-sort="newest""#));
+        assert!(page.contains(r#"href="https://github.com/o/n/discussions/1""#));
+        assert!(page.contains("♥ 3</a>") && page.contains("♡ like</a>"));
+        assert_eq!(page.matches(r#"class="like""#).count(), 2);
+        assert_eq!(likes(""), Ok(Vec::new()));
+        for wrong in [
+            "themes/kiyomizu.rs",
+            "themes/kiyomizu.rs\tmany\thttps://github.com/o/n",
+            "themes/kiyomizu.rs\t3\tjavascript:alert(1)",
+            "themes/kiyomizu.rs\t3\thttps://github.com/o/n\tmore",
+        ] {
+            assert!(likes(wrong).unwrap_err().starts_with("line 1"), "{wrong}");
+        }
     }
 
     #[test]
@@ -594,7 +710,7 @@ mod tests {
     fn the_page_and_a_picture_of_each_are_written() {
         let dir = env::temp_dir().join(format!("yozakura-gallery-site-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        let pictures = write(&dir).unwrap();
+        let pictures = write(&dir, &[]).unwrap();
         let every = Entry::on(Shelf::Themes).len() + Entry::on(Shelf::Ui).len();
         assert_eq!(pictures, every);
         let index = fs::read_to_string(dir.join("index.html")).unwrap();
